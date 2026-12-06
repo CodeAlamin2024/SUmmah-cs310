@@ -112,6 +112,12 @@ The tests replace Firebase with in-memory fake services
 Without step 5 the app opens a screen that explains Firebase is not
 configured, instead of crashing.
 
+If `flutterfire configure` stops with `cannot load such file -- xcodeproj`,
+the Ruby gem it uses to edit the Xcode project is missing. Run
+`flutterfire configure --platforms=android,web` instead; the iOS / macOS
+options can then be copied from `ios/Runner/GoogleService-Info.plist` into
+`lib/firebase_options.dart` (as we did).
+
 ## Architecture
 
 ```
