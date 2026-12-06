@@ -4,12 +4,19 @@ publish_to: 'none'
 version: 1.0.0+1
 
 environment:
-  sdk: ^3.5.0
+  sdk: ^3.12.0
 
 dependencies:
   flutter:
     sdk: flutter
   cupertino_icons: ^1.0.8
+
+  # Step 3: data source, state management and user settings
+  firebase_core: ^5.0.0
+  firebase_auth: ^7.0.0
+  cloud_firestore: ^7.0.0
+  provider: ^6.1.5
+  shared_preferences: ^2.5.0
 
 dev_dependencies:
   flutter_test:
@@ -19,9 +26,11 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
-  # Local (bundled) images
   assets:
+    # Local (bundled) images
     - assets/images/
+    # Sample records an admin can load into Firestore once (see SeedService)
+    - assets/seed/
 
   # Custom font: Plus Jakarta Sans (SIL Open Font License, see assets/fonts/OFL.txt)
   fonts:
