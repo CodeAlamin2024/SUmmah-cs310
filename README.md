@@ -4,16 +4,19 @@
 
 SUmmah is a Flutter app for Sabancı University students to see their campus
 masjid's prayer and iqamah times, follow a live countdown to the next prayer,
-check Jumu'ah information and read masjid announcements. Masjid volunteers get
-a small admin area to publish announcements and edit the timetable.
+check Jumu'ah information and read masjid announcements. Masjid volunteers
+sign in to a small admin area to publish announcements and edit the
+timetable.
 
 ## Project status
 
-**Step 2.2 – UI implementation (complete).** All nine screens are built and
-connected. Data is sample data held in memory, and sign-in / sign-up are UI
-only; Firebase (Firestore + Authentication) comes in Step 3. The timetable is
-illustrative and must be verified with the masjid administration before
-real-world use.
+**Step 3 – Data integration and core functionality (complete).** All data
+comes from **Cloud Firestore**, admins sign in with **Firebase
+Authentication** (email and password), shared state is managed with
+**Provider**, and the selected announcement filter and hidden announcements
+are saved with **Shared Preferences**. The timetable is illustrative sample
+data and must be verified with the masjid administration before real-world
+use.
 
 ## Group details
 
@@ -22,78 +25,173 @@ real-world use.
 | Member | Student ID |
 | --- | --- |
 | Alamin Bawa Idris | 32769 |
-| Omer Faruk Eliuz | 32592 |
 | Mustafa EsadHasozhan | 33800 |
 
-**Assigned TA:** Egeman Ayrac
+Omer Faruk Eliuz (32592) was a member until Step 2.2.
 
-**Step 1 student coordinator:** Alamin Bawa Idris
+**Assigned TA:** Zenia Mazhar
 
-### Step 1 responsibilities
+**Step 1 coordinator:** Alamin Bawa Idris · **Step 3 coordinator:** Alamin Bawa Idris
 
-| Person | Responsibility |
-| --- | --- |
-| Alamin Bawa Idris | Application overview, feature scope, proposal integration |
-| Omer Faruk Eliuz | Data requirements and technical challenges |
-| Mustafa EsadHasozhan | GitHub repository, README, .gitignore, repository verification |
+### Responsibilities
 
-### Step 2.2 responsibilities
-
-| Person | Screens |
-| --- | --- |
-| Alamin Bawa Idris | S1 Home, S2 Prayer timetable, S3 Announcements (+ S3.1 detail) |
-| Mustafa EsadHasozhan | S4 Jumu'ah, S5 Admin sign in, S6 Create account |
-| Omer Faruk Eliuz | S7 Admin dashboard, S8 Announcement form, S9 Timetable form |
+| Step | Person | Work |
+| --- | --- | --- |
+| 1 | Alamin Bawa Idris | Application overview, feature scope, proposal integration |
+| 1 | Omer Faruk Eliuz | Data requirements and technical challenges |
+| 1 | Mustafa EsadHasozhan | GitHub repository, README, .gitignore, repository verification |
+| 2.2 | Alamin Bawa Idris | S1 Home, S2 Prayer timetable, S3 Announcements (+ S3.1 detail) |
+| 2.2 | Mustafa EsadHasozhan | S4 Jumu'ah, S5 Admin sign in, S6 Create account |
+| 2.2 | Omer Faruk Eliuz | S7 Admin dashboard, S8 Announcement form, S9 Timetable form |
+| 3 | Alamin Bawa Idris | Firebase integration, models, services, providers, authentication, CRUD, Shared Preferences |
+| 3 | Mustafa EsadHasozhan | Review and verification of the Step 3 features |
 
 Planning notes from Step 2.1 are in [`docs/step2/`](docs/step2/).
 
 ## Requirements
 
-- Flutter **3.x stable** (tested by the team on Flutter `3.50.0` • Dart `3.14.0`)
+- Flutter **3.50.0** stable with Dart **3.14.0** (any Flutter ≥ 3.44 works)
 - An Android emulator, iOS simulator or Chrome
+- A Firebase project (see below) — the configuration for ours is already in
+  the repository
 
 ## Run
 
 ```bash
 git clone https://github.com/CodeAlamin2024/SUmmah-cs310.git
-cd SUmmah-cs310        # or the unzipped "summah" folder
+cd SUmmah-cs310
 flutter pub get
-flutter run            # or: flutter run -d chrome
+flutter run            # Android emulator / iOS simulator, or: flutter run -d chrome
 ```
 
-Checks (all 22 tests should pass):
+The Firebase configuration files for our project (`lib/firebase_options.dart`,
+`android/app/google-services.json`, `ios/Runner/GoogleService-Info.plist`,
+`firebase.json`) are committed, so the app connects to our database without
+any extra setup. They contain only the public client configuration; no
+private keys or service-account files are in the repository.
+
+**Admin area:** tap the shield icon at the top of Home. Create an account on
+S6 or use the test account given in our Step 3 PDF (it is not stored in this
+public repository). An admin who reopens the app stays signed in.
+
+**Sample data:** if the database is empty, sign in and tap **Add sample
+data** on the admin dashboard. It loads `assets/seed/sample_data.json`, turns
+it into model objects and writes them to Firestore through the normal
+services: Jumu'ah details, a 17-day timetable around today and seven
+announcements.
+
+### Checks
 
 ```bash
 flutter analyze
 flutter test
 ```
 
-Admin area: tap the shield icon at the top of Home, then sign in with any
-valid email address and any password (sign-in is UI only until Step 3).
+The tests replace Firebase with in-memory fake services
+(`test/support/fake_services.dart`), so they run offline.
 
-## Project structure
+## Firebase setup (only for a new Firebase project)
+
+1. In the [Firebase console](https://console.firebase.google.com), create a
+   project.
+2. **Authentication → Sign-in method → Email/Password → Enable.**
+3. **Firestore Database → Create database** (production mode), then open
+   **Rules**, paste the contents of [`firestore.rules`](firestore.rules) and
+   publish.
+4. Install the tools once:
+   ```bash
+   npm install -g firebase-tools
+   firebase login
+   dart pub global activate flutterfire_cli
+   ```
+5. In the project folder, run `flutterfire configure --project=<project-id>`
+   and select Android, iOS, macOS and Web. This replaces
+   `lib/firebase_options.dart` and adds the platform configuration files.
+6. `flutter run`, create an admin account, then tap **Add sample data**.
+
+Without step 5 the app opens a screen that explains Firebase is not
+configured, instead of crashing.
+
+## Architecture
 
 ```
 lib/
-  main.dart                 App entry, theme and named routes
-  utils/
-    app_colors.dart         Shared colour palette
-    app_text_styles.dart    Shared text styles (custom font: Plus Jakarta Sans)
-    app_spacing.dart        Shared spacing / radius / size tokens + Gap widget
-    app_theme.dart          ThemeData built from the files above
-    app_routes.dart         Route names
-    validators.dart         Form validators (inline error messages)
-    date_format.dart        Date and 24-hour time helpers
-  models/                   Model classes (PrayerSchedule, Announcement, FridayUpdate, JumuahInfo, ...)
-  data/                     Placeholder data for Step 2 (timetable, announcements, Jumu'ah)
-  services/prayer_service.dart  Next-prayer and countdown logic (always Türkiye time, UTC+3)
-  state/app_state.dart      Shared timetable + announcements (one ChangeNotifier, no packages)
-  widgets/                  Reusable widgets (buttons, text field, cards, dialog, ...)
-  screens/                  One file per screen
+  main.dart            Firebase start-up, MultiProvider, routes
+  firebase_options.dart  Firebase client configuration (from flutterfire)
+  models/              Typed model classes with fromMap / toMap
+  services/            All data access (Firebase Auth, Firestore, Shared Preferences)
+  providers/           Provider ChangeNotifiers: shared app state
+  screens/             One file per screen (+ AdminGate route guard)
+  widgets/             Reusable widgets (cards, buttons, loading / error panels, ...)
+  utils/               Colours, text styles, spacing, theme, routes, validators
 assets/
-  fonts/                    Plus Jakarta Sans (SIL OFL 1.1)
-  images/                   Local (bundled) images
+  fonts/               Plus Jakarta Sans (SIL OFL 1.1)
+  images/              Local (bundled) images
+  seed/                Sample records that an admin can load into Firestore
+firestore.rules        Security rules
+test/                  Widget and unit tests with fake services
 ```
+
+Data flows in one direction: **Firestore → service → provider → screen**.
+Screens never call Firebase directly: they read model objects from providers
+and call provider methods, which call the services. Every service is an
+abstract class with a Firebase implementation, created in
+`services/app_services.dart`; the tests pass in-memory fakes instead.
+
+### Data source: Cloud Firestore
+
+| Collection / document | Model | Fields |
+| --- | --- | --- |
+| `announcements/{id}` | `Announcement` | `title`, `description`, `category` (general · jumuah · events · important), `publishedAt` (timestamp), `imageUrl`?, `eventTime`?, `location`?, `authorId` (Firebase Auth user ID), `authorName`, `createdAt`, `updatedAt` |
+| `timetable/{yyyy-MM-dd}` | `DaySchedule` + `PrayerSchedule` | `date`, `prayers` (list of `{prayer, adhan "HH:mm", iqamah "HH:mm"}`), `notes`?, `updatedBy` (user ID), `updatedAt` |
+| `masjid/jumuah` | `JumuahInfo` | `khutbahTime`, `salahTime`, `locationName`, `locationNote`, `khutbahNote`, `notices` (list), `updatedBy` |
+| `users/{uid}` | `AppUser` | `fullName`, `email`, `createdAt` |
+
+Each model has a `fromMap` that never crashes on missing or wrongly typed
+fields (it falls back to safe defaults or skips the bad entry) and a `toMap`
+for saving.
+
+**User-specific data:** each admin's profile is stored under their user ID,
+and every announcement records the user ID of the admin who published it.
+On the dashboard each admin sees and manages only their own announcements,
+and the security rules only let that admin edit or delete them. Students
+read everything without signing in.
+
+### State management: Provider
+
+| Provider | Holds | Used by |
+| --- | --- | --- |
+| `AuthProvider` | signed-in admin, sign in / sign up / sign out | Home (admin icon), S5, S6, S7, S8, S9, `AdminGate` |
+| `TimetableProvider` | all timetable days, save / delete | S1, S2, S7, S9 |
+| `AnnouncementProvider` | all announcements, filter, hidden IDs, create / update / delete | S1, S3, S3.1, S4, S7, S8 |
+| `JumuahProvider` | this week's Jumu'ah details | S1, S4 |
+
+Providers subscribe to Firestore streams, so a change made on one screen
+appears on every other screen without a refresh. Each exposes a
+`LoadStatus` (loading · ready · error); every data screen shows a loading
+indicator, an empty message and an error message with **Try again**.
+`setState` is used only for local UI state (form fields, the selected date
+on S2, the dashboard section toggle).
+
+### Which screens read or write which data
+
+| Screen | Reads | Writes |
+| --- | --- | --- |
+| S1 Home | timetable, announcements, Jumu'ah, signed-in admin | – |
+| S2 Prayer timetable | timetable | – |
+| S3 Announcements | announcements | filter + hidden IDs (Shared Preferences) |
+| S3.1 Announcement detail | announcements | hidden IDs (Shared Preferences) |
+| S4 Jumu'ah | Jumu'ah, announcements (Jumu'ah category) | hidden IDs (Shared Preferences) |
+| S5 Admin sign in | – | Firebase Auth session |
+| S6 Create account | – | Firebase Auth account, `users/{uid}` |
+| S7 Admin dashboard | own announcements, timetable | deletes announcements and days, sample data, sign out |
+| S8 Announcement form | announcement being edited | creates / updates `announcements` |
+| S9 Timetable form | day being edited, existing dates | creates / updates / moves `timetable` days |
+
+### Settings saved with Shared Preferences
+
+- `announcement_filter` – the category chip selected on S3 (restored on reopen)
+- `hidden_announcement_ids` – announcements a student hid on S3, S3.1 or S4
 
 ## Screens
 
@@ -110,37 +208,12 @@ assets/
 | S8 | Announcement form | `screens/announcement_form_screen.dart` |
 | S9 | Timetable form | `screens/timetable_form_screen.dart` |
 
-## Step 2.2 requirement checklist (S1–S3)
+## Step 3 requirement checklist
 
-- **Network images:** announcement images on S3 and S3.1 load from our GitHub repo (`docs/images/halaqa.jpg`, `docs/images/tea.jpg`), with a placeholder while loading and a fallback if offline
-- **Model objects in Cards with remove:** `Announcement` cards on S3; the X button or a swipe hides a card and the SnackBar offers Undo; "Show all" brings everything back
-- **Lists from model objects:** `PrayerSchedule` rows on S1 and S2, built from `DaySchedule` objects
-- **Navigation:** bottom tabs (S1–S4) plus named routes; S1 links to S2, S3, S4 and S3.1; S4 "All Friday updates" opens S3 filtered to Jumu'ah
-- **Live countdown:** S1 counts down to the next adhan or iqamah every second in Türkiye time (works on phones set to any time zone)
-- **Empty states:** S2 dates without published times, S3 filters with no results
-- **No overflow:** S1–S3 use `ResponsiveScrollBody` and text that wraps, ellipsises or scales down
-
-## Step 2.2 requirement checklist (S4–S6)
-
-- **Local image:** masjid illustration on S4 (`assets/images/jumuah_mosque.png`)
-- **Custom font:** Plus Jakarta Sans, bundled and declared in `pubspec.yaml`
-- **Model objects in Cards with remove:** `FridayUpdate` list on S4; the X button removes a card and the SnackBar offers Undo
-- **Form with inline validation + confirmation dialog:** S6 Create account (4 fields, inline errors, D1 dialog after a valid submit); S5 also validates inline
-- **No overflow:** every screen uses `ResponsiveScrollBody` (scrollable, max width 480) and text that wraps or scales down
-
-## Step 2.2 requirement checklist (S7–S9)
-
-- **Model objects in Cards with edit/delete:** `Announcement` and `DaySchedule` lists on S7, each with edit (S8/S9) and delete after a confirmation dialog (D3)
-- **Forms with inline validation + confirmation dialogs:**
-  - S8 Announcement form (create/edit, inline errors, date picker, discard prompt, D2 dialog)
-  - S9 Timetable form (10 24-hour time pickers, iqamah/order and duplicate-date checks, optional notes, discard prompt, D4 dialog)
-- **Shared state:** publishing on S8 or saving on S9 updates S1–S3 immediately
-
-## How the screens share data
-
-`lib/state/app_state.dart` holds one shared copy of the timetable and the
-announcements (a `ChangeNotifier`, no extra packages). The student screens
-(S1–S3) read it, and the admin screens (S7–S9) change it, so anything an admin
-publishes, edits or deletes appears on Home, the timetable and the
-announcements feed straight away. Nothing is saved between app launches yet;
-Firebase replaces this in Step 3.
+- **Models and JSON parsing:** `lib/models/` with `fromMap` / `toMap`; missing or null fields never crash; screens use model objects only; no placeholder data left in widgets (sample records live in Firestore, loaded from `assets/seed/`)
+- **Data source and CRUD:** announcements are created (S8), read (S1, S3, S3.1, S4, S7), updated (S8) and deleted (S7); timetable days are created, updated, moved and deleted (S7, S9); all changes persist in Firestore
+- **Errors:** Firestore and Auth errors and slow requests (15–20 s timeouts) become readable messages; nothing crashes
+- **Shared Preferences:** selected filter and hidden announcements restored on reopen
+- **Authentication:** sign up, sign in and sign out with Firebase Auth; clear messages for wrong password, email in use, weak password, invalid email, too many attempts and no connection; `AdminGate` keeps signed-out users out of S7–S9; sessions survive a restart
+- **State management:** Provider for all shared state; loading, empty and error states on every data screen; SnackBars after saves, deletes, hiding and sign-out
+- **Code organisation:** data access only in `lib/services/`; widgets never call Firebase or HTTP
