@@ -1,19 +1,26 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../providers/auth_provider.dart';
+import '../services/service_exception.dart';
+import '../utils/app_routes.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/validators.dart';
 import '../widgets/app_dialog.dart';
 import '../widgets/app_text_field.dart';
 import '../widgets/auth_widgets.dart';
+import '../widgets/data_state.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/responsive_scroll_body.dart';
 
 /// S6 – Create account.
 ///
-/// Four-field form with inline validation. A valid submission shows the
-/// D1 confirmation dialog; "Back to sign in" returns to S5 and pre-fills
-/// the email. No account is stored in Step 2.
+/// Four-field form with inline validation. A valid submission creates the
+/// account with Firebase Authentication and saves the admin's profile in
+/// Firestore (`users/{uid}`). Errors such as "email already in use" are
+/// shown above the button; on success the D1 dialog confirms it and opens
+/// the dashboard, already signed in.
 class CreateAccountScreen extends StatefulWidget {
   const CreateAccountScreen({super.key});
 
@@ -30,6 +37,9 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
 
   AutovalidateMode _autovalidateMode = AutovalidateMode.disabled;
 
+  bool _submitting = false;
+  String? _error;
+
   @override
   void dispose() {
     _nameController.dispose();
@@ -40,6 +50,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
   }
 
   Future<void> _submit() async {
+    if (_submitting) return;
     FocusScope.of(context).unfocus();
 
     final isValid = _formKey.currentState!.validate();
@@ -48,24 +59,49 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
       return;
     }
 
-    // D1 – confirmation dialog after a valid submission.
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
+    try {
+      await context.read<AuthProvider>().signUp(
+            fullName: _nameController.text,
+            email: _emailController.text,
+            password: _passwordController.text,
+          );
+    } on ServiceException catch (error) {
+      if (mounted) {
+        setState(() {
+          _error = error.message;
+          _submitting = false;
+        });
+      }
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _submitting = false);
+
+    // D1 – confirmation dialog after a successful sign-up.
     await AppDialog.show<void>(
       context,
       icon: Icons.check_circle_outline,
-      title: 'Demo account created',
-      message: 'This is a simulation. No account was stored. '
-          'Real registration arrives with Firebase in Step 3.',
+      title: 'Account created',
+      message: 'Welcome, ${_nameController.text.trim()}. You are signed in and '
+          'can now manage the masjid timetable and announcements.',
       actions: (dialogContext) => [
         PrimaryButton(
-          label: 'Back to sign in',
+          label: 'Go to dashboard',
           onPressed: () => Navigator.of(dialogContext).pop(),
         ),
       ],
     );
 
     if (!mounted) return;
-    // Back to S5 with the email so it can be pre-filled.
-    Navigator.of(context).pop(_emailController.text.trim());
+    // Open S7 with Home underneath, so Back never returns to S5 or S6.
+    Navigator.of(context).pushNamedAndRemoveUntil(
+      AppRoutes.adminDashboard,
+      ModalRoute.withName(AppRoutes.shell),
+    );
   }
 
   @override
@@ -91,12 +127,11 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                   'For masjid volunteers who manage times and announcements.',
                   style: AppTextStyles.bodySecondary,
                 ),
-                const Gap(AppSpacing.sm),
-                const Align(
-                  alignment: Alignment.centerLeft,
-                  child: DemoNotice(text: 'Demo only: no account is created'),
-                ),
                 const Gap(AppSpacing.xl),
+                if (_error != null) ...[
+                  FormErrorBanner(message: _error!),
+                  const Gap(AppSpacing.lg),
+                ],
                 AppTextField(
                   label: 'Full name',
                   hint: 'Your name',
@@ -143,7 +178,10 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                   onFieldSubmitted: (_) => _submit(),
                 ),
                 const Gap(AppSpacing.xl),
-                PrimaryButton(label: 'Create account', onPressed: _submit),
+                PrimaryButton(
+                  label: _submitting ? 'Creating account…' : 'Create account',
+                  onPressed: _submitting ? null : _submit,
+                ),
                 const Gap(AppSpacing.md),
                 AuthFooterLink(
                   prompt: 'Already have an account?',

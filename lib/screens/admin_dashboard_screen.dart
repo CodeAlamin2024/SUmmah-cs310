@@ -1,30 +1,42 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../models/announcement.dart';
+import '../models/app_user.dart';
 import '../models/prayer_schedule.dart';
+import '../providers/announcement_provider.dart';
+import '../providers/auth_provider.dart';
+import '../providers/load_status.dart';
+import '../providers/timetable_provider.dart';
+import '../services/app_services.dart';
 import '../services/prayer_service.dart';
-import '../state/app_state.dart';
+import '../services/service_exception.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_routes.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/date_format.dart';
 import '../widgets/app_dialog.dart';
+import '../widgets/data_state.dart';
+import '../widgets/primary_button.dart';
 import '../widgets/responsive_scroll_body.dart';
 import 'announcement_form_screen.dart';
 import 'timetable_form_screen.dart';
 
 enum _AdminSection { announcements, timetable }
 
-/// S7 – Admin dashboard.
+/// S7 – Admin dashboard (signed-in admins only, see AdminGate).
 ///
 /// The organiser's home with two switchable sections:
-/// * Announcements: lists all announcements with add, edit (S8) and delete (D3).
-/// * Timetable: lists scheduled days with add, edit (S9) and delete controls.
+/// * Announcements: the announcements this admin published (each admin sees
+///   and manages only their own), with add, edit (S8) and delete (D3).
+/// * Timetable: every scheduled day, with add, edit (S9) and delete.
 ///
-/// Everything is read from and saved to [AppState.instance], the same data the
-/// student screens use, so changes appear on Home, the timetable and the
-/// announcements feed straight away.
+/// All data comes from the shared providers (Firestore), so changes appear
+/// on Home, the timetable and the announcements feed straight away. Each
+/// section handles loading, error and empty states; an empty project can be
+/// filled with sample records. "Sign out" ends the session and returns to
+/// the sign-in screen (S5).
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
 
@@ -35,7 +47,8 @@ class AdminDashboardScreen extends StatefulWidget {
 class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   _AdminSection _section = _AdminSection.announcements;
 
-  AppState get _state => AppState.instance;
+  /// True while sample data is being written.
+  bool _seeding = false;
 
   void _exitToStudentView() {
     Navigator.of(context)
@@ -48,22 +61,79 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 
+  Future<void> _signOut() async {
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await context.read<AuthProvider>().signOut();
+    } on ServiceException catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(error.message)));
+      return;
+    }
+    // Back to S5 with only Home underneath: the dashboard and forms are
+    // gone, so Back cannot return to a protected screen.
+    navigator.pushNamedAndRemoveUntil(
+      AppRoutes.adminSignIn,
+      ModalRoute.withName(AppRoutes.shell),
+    );
+    messenger.showSnackBar(const SnackBar(content: Text('Signed out')));
+  }
+
+  Future<void> _addSampleData(AppUser user) async {
+    final confirmed = await AppDialog.show<bool>(
+      context,
+      title: 'Add sample data?',
+      message: "This adds Jumu'ah details, a 17-day timetable and sample "
+          'announcements to the database, published under your name.',
+      actions: (dialogContext) => [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          style: TextButton.styleFrom(
+            foregroundColor: AppColors.primary,
+            textStyle: AppTextStyles.link,
+          ),
+          child: const Text('Add'),
+        ),
+      ],
+    );
+    if (!mounted || confirmed != true) return;
+
+    final seed = context.read<AppServices>().seed;
+    final existingTitles = {
+      for (final a in context.read<AnnouncementProvider>().allAnnouncements) a.title,
+    };
+    setState(() => _seeding = true);
+    try {
+      final result = await seed.addSampleData(
+        author: user,
+        today: PrayerService.todayInTurkey(),
+        existingTitles: existingTitles,
+      );
+      _showMessage(
+        'Added ${result.days} timetable days and '
+        '${result.announcements} announcements',
+      );
+    } on ServiceException catch (error) {
+      _showMessage(error.message);
+    } finally {
+      if (mounted) setState(() => _seeding = false);
+    }
+  }
+
   Future<void> _openAnnouncementForm({Announcement? existing}) async {
-    final result = await Navigator.of(context).push<Announcement>(
+    final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         settings: const RouteSettings(name: AppRoutes.announcementForm),
         builder: (_) => AnnouncementFormScreen(initialAnnouncement: existing),
       ),
     );
 
-    if (!mounted || result == null) return;
-
-    if (existing == null) {
-      _state.addAnnouncement(result);
-    } else {
-      _state.updateAnnouncement(result);
-    }
-
+    if (!mounted || saved != true) return;
     _showMessage(
       existing == null ? 'Announcement published' : 'Announcement updated',
     );
@@ -97,38 +167,39 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
     if (!mounted || confirmed != true) return;
 
-    _state.deleteAnnouncement(announcement.id);
-    _showMessage('Announcement deleted');
+    try {
+      await context.read<AnnouncementProvider>().delete(announcement.id);
+      _showMessage('Announcement deleted');
+    } on ServiceException catch (error) {
+      _showMessage(error.message);
+    }
   }
 
-  DateTime _nextAvailableScheduleDate() {
-    final days = _state.scheduledDays;
+  DateTime _nextAvailableScheduleDate(List<DaySchedule> days) {
     if (days.isEmpty) return PrayerService.todayInTurkey();
     return days.last.date.add(const Duration(days: 1));
   }
 
   Future<void> _openTimetableForm({DaySchedule? existing}) async {
+    final days = context.read<TimetableProvider>().scheduledDays;
     final existingDates = [
-      for (final day in _state.scheduledDays)
+      for (final day in days)
         if (existing == null || !DateFormatter.isSameDay(day.date, existing.date))
           day.date,
     ];
 
-    final result = await Navigator.of(context).push<DaySchedule>(
+    final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         settings: const RouteSettings(name: AppRoutes.timetableForm),
         builder: (_) => TimetableFormScreen(
           schedule: existing,
-          defaultDate: existing == null ? _nextAvailableScheduleDate() : null,
+          defaultDate: existing == null ? _nextAvailableScheduleDate(days) : null,
           existingDates: existingDates,
         ),
       ),
     );
 
-    if (!mounted || result == null) return;
-
-    // If the date was changed, the old day is replaced by the new one.
-    _state.saveDay(result, replacing: existing?.date);
+    if (!mounted || saved != true) return;
     _showMessage(existing == null ? 'Timetable added' : 'Timetable saved');
   }
 
@@ -161,26 +232,24 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
     if (!mounted || confirmed != true) return;
 
-    _state.deleteDay(schedule.date);
-    _showMessage('Timetable deleted');
+    try {
+      await context.read<TimetableProvider>().deleteDay(schedule.date);
+      _showMessage('Timetable deleted');
+    } on ServiceException catch (error) {
+      _showMessage(error.message);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: _state,
-      builder: (context, _) => _buildPage(
-        announcements: _state.allAnnouncements,
-        schedules: _state.scheduledDays,
-      ),
-    );
-  }
-
-  Widget _buildPage({
-    required List<Announcement> announcements,
-    required List<DaySchedule> schedules,
-  }) {
+    final user = context.watch<AuthProvider>().user;
+    final announcements = context.watch<AnnouncementProvider>();
+    final timetable = context.watch<TimetableProvider>();
     final isAnnouncements = _section == _AdminSection.announcements;
+
+    // Each admin manages only the announcements they published.
+    final mine = user == null ? <Announcement>[] : announcements.byAuthor(user.uid);
+    final days = timetable.scheduledDays;
 
     return Scaffold(
       appBar: AppBar(
@@ -193,7 +262,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               foregroundColor: AppColors.primary,
               textStyle: AppTextStyles.link,
             ),
-            icon: const Icon(Icons.logout, size: 18),
+            icon: const Icon(Icons.visibility_outlined, size: 18),
             label: const Text('Student view'),
           ),
           const Gap(AppSpacing.xs),
@@ -209,22 +278,53 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('Welcome back', style: AppTextStyles.h1),
-            const Gap(AppSpacing.xs),
-            const Text('Signed in as admin', style: AppTextStyles.bodySecondary),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Welcome back', style: AppTextStyles.h1),
+                      const Gap(AppSpacing.xs),
+                      Text(
+                        user == null ? 'Signed in' : 'Signed in as ${user.displayName}',
+                        style: AppTextStyles.bodySecondary,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                const Gap(AppSpacing.sm),
+                OutlinedButton.icon(
+                  onPressed: _signOut,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.primary,
+                    side: const BorderSide(color: AppColors.border),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
+                    ),
+                  ),
+                  icon: const Icon(Icons.logout, size: 18),
+                  label: const Text('Sign out'),
+                ),
+              ],
+            ),
             const Gap(AppSpacing.lg),
             Row(
               children: [
                 Expanded(
                   child: _SummaryCard(
-                    value: '${announcements.length}',
-                    label: 'Announcements',
+                    value: announcements.status == LoadStatus.ready
+                        ? '${mine.length}'
+                        : '–',
+                    label: 'Your announcements',
                   ),
                 ),
                 const Gap(AppSpacing.md),
                 Expanded(
                   child: _SummaryCard(
-                    value: '${schedules.length}',
+                    value: timetable.status == LoadStatus.ready ? '${days.length}' : '–',
                     label: 'Days scheduled',
                   ),
                 ),
@@ -237,9 +337,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             ),
             const Gap(AppSpacing.lg),
             if (isAnnouncements)
-              _buildAnnouncementsSection(announcements)
+              _buildAnnouncementsSection(announcements, mine, user)
             else
-              _buildTimetableSection(schedules),
+              _buildTimetableSection(timetable, days, user),
           ],
         ),
       ),
@@ -265,26 +365,61 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     );
   }
 
-  Widget _buildAnnouncementsSection(List<Announcement> announcements) {
-    if (announcements.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.all(AppSpacing.xl),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-          border: Border.all(color: AppColors.border),
-        ),
-        child: const Column(
-          children: [
-            Icon(Icons.campaign_outlined, color: AppColors.textSecondary),
-            Gap(AppSpacing.sm),
-            Text(
-              'No announcements yet. Tap "New announcement" to publish one.',
-              style: AppTextStyles.bodySecondary,
-              textAlign: TextAlign.center,
+  /// Empty-state panel with an optional "Add sample data" button.
+  Widget _emptyPanel({
+    required IconData icon,
+    required String message,
+    AppUser? user,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.xl),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        children: [
+          Icon(icon, color: AppColors.textSecondary),
+          const Gap(AppSpacing.sm),
+          Text(
+            message,
+            style: AppTextStyles.bodySecondary,
+            textAlign: TextAlign.center,
+          ),
+          if (user != null) ...[
+            const Gap(AppSpacing.lg),
+            SecondaryButton(
+              label: _seeding ? 'Adding sample data…' : 'Add sample data',
+              onPressed: _seeding ? null : () => _addSampleData(user),
             ),
           ],
-        ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAnnouncementsSection(
+    AnnouncementProvider provider,
+    List<Announcement> announcements,
+    AppUser? user,
+  ) {
+    if (provider.status == LoadStatus.loading) {
+      return const LoadingPanel(message: 'Loading your announcements…');
+    }
+    if (provider.status == LoadStatus.error) {
+      return ErrorPanel(
+        title: 'Could not load announcements',
+        message: provider.errorMessage ?? '',
+        onRetry: provider.retry,
+      );
+    }
+    if (announcements.isEmpty) {
+      return _emptyPanel(
+        icon: Icons.campaign_outlined,
+        message: 'You have not published any announcements yet. '
+            'Tap "New announcement" to publish one.',
+        user: user,
       );
     }
 
@@ -305,26 +440,26 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     );
   }
 
-  Widget _buildTimetableSection(List<DaySchedule> schedules) {
+  Widget _buildTimetableSection(
+    TimetableProvider provider,
+    List<DaySchedule> schedules,
+    AppUser? user,
+  ) {
+    if (provider.status == LoadStatus.loading) {
+      return const LoadingPanel(message: 'Loading the timetable…');
+    }
+    if (provider.status == LoadStatus.error) {
+      return ErrorPanel(
+        title: 'Could not load the timetable',
+        message: provider.errorMessage ?? '',
+        onRetry: provider.retry,
+      );
+    }
     if (schedules.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.all(AppSpacing.xl),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-          border: Border.all(color: AppColors.border),
-        ),
-        child: const Column(
-          children: [
-            Icon(Icons.schedule_outlined, color: AppColors.textSecondary),
-            Gap(AppSpacing.sm),
-            Text(
-              'No timetable days yet. Tap "Add day" to schedule one.',
-              style: AppTextStyles.bodySecondary,
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
+      return _emptyPanel(
+        icon: Icons.schedule_outlined,
+        message: 'No timetable days yet. Tap "Add day" to schedule one.',
+        user: user,
       );
     }
 

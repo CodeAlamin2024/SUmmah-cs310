@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../models/announcement.dart';
+import '../providers/announcement_provider.dart';
+import '../providers/auth_provider.dart';
+import '../services/service_exception.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
@@ -13,9 +17,11 @@ import '../widgets/responsive_scroll_body.dart';
 /// S8 – Announcement form (create or edit).
 ///
 /// Validates title, description and category inline. When valid, shows the
-/// D2 confirmation dialog before returning the created/updated [Announcement]
-/// to S7, which publishes it to the shared feed (S1, S3). Closing with unsaved
-/// edits asks "Discard changes?".
+/// D2 confirmation dialog, then saves the announcement to Firestore through
+/// [AnnouncementProvider], linked to the signed-in admin's user ID. It
+/// appears on S1, S3 and S7 straight away. On success the form closes and
+/// returns true (S7 shows a SnackBar); on failure it stays open and shows the
+/// error. Closing with unsaved edits asks "Discard changes?".
 class AnnouncementFormScreen extends StatefulWidget {
   const AnnouncementFormScreen({super.key, this.initialAnnouncement});
 
@@ -34,6 +40,9 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
   AnnouncementCategory? _selectedCategory;
   DateTime? _selectedDate;
   AutovalidateMode _autovalidateMode = AutovalidateMode.disabled;
+
+  /// True while the announcement is being saved; disables the buttons.
+  bool _saving = false;
 
   bool get _isEditing => widget.initialAnnouncement != null;
 
@@ -120,6 +129,7 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
   }
 
   Future<void> _submit() async {
+    if (_saving) return;
     FocusScope.of(context).unfocus();
 
     final isValid = _formKey.currentState!.validate();
@@ -161,22 +171,42 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
 
     // No date picked: publish now, so it appears at the top of the feed.
     final publishDate = _selectedDate ?? DateTime.now();
-    final result = _isEditing
-        ? widget.initialAnnouncement!.copyWith(
+    final author = context.read<AuthProvider>().user;
+    final provider = context.read<AnnouncementProvider>();
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+
+    setState(() => _saving = true);
+    try {
+      final initial = widget.initialAnnouncement;
+      if (initial != null) {
+        await provider.update(
+          initial.copyWith(
             title: title,
             description: description,
             category: _selectedCategory,
             publishedAt: publishDate,
-          )
-        : Announcement(
-            id: 'ann-${DateTime.now().millisecondsSinceEpoch}',
+          ),
+        );
+      } else {
+        await provider.create(
+          Announcement(
+            id: '',
             title: title,
             description: description,
             category: _selectedCategory!,
             publishedAt: publishDate,
-          );
-
-    Navigator.of(context).pop(result);
+            authorId: author?.uid,
+            authorName: author?.displayName,
+          ),
+        );
+      }
+      navigator.pop(true);
+    } on ServiceException catch (error) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      messenger.showSnackBar(SnackBar(content: Text(error.message)));
+    }
   }
 
   @override
@@ -289,14 +319,16 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
                     Expanded(
                       child: SecondaryButton(
                         label: 'Cancel',
-                        onPressed: () => Navigator.of(context).pop(),
+                        onPressed: _saving ? null : () => Navigator.of(context).pop(),
                       ),
                     ),
                     const Gap(AppSpacing.md),
                     Expanded(
                       child: PrimaryButton(
-                        label: _isEditing ? 'Save changes' : 'Publish',
-                        onPressed: _submit,
+                        label: _saving
+                            ? (_isEditing ? 'Saving…' : 'Publishing…')
+                            : (_isEditing ? 'Save changes' : 'Publish'),
+                        onPressed: _saving ? null : _submit,
                       ),
                     ),
                   ],

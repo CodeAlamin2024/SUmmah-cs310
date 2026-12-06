@@ -1,17 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../providers/auth_provider.dart';
+import '../services/service_exception.dart';
 import '../utils/app_routes.dart';
 import '../utils/app_spacing.dart';
 import '../utils/validators.dart';
 import '../widgets/app_text_field.dart';
 import '../widgets/auth_widgets.dart';
+import '../widgets/data_state.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/responsive_scroll_body.dart';
 
 /// S5 – Admin sign in.
 ///
-/// UI-only in Step 2: a valid form simply opens the Admin dashboard.
-/// Firebase Authentication replaces this in Step 3.
+/// Signs in with Firebase Authentication (email and password) through
+/// [AuthProvider]. Failures such as a wrong password are shown above the
+/// button in plain words; a successful sign-in opens the dashboard (S7).
 class AdminSignInScreen extends StatefulWidget {
   const AdminSignInScreen({super.key});
 
@@ -27,6 +32,12 @@ class _AdminSignInScreenState extends State<AdminSignInScreen> {
   /// Errors appear only after the first "Sign in" tap, then update live.
   AutovalidateMode _autovalidateMode = AutovalidateMode.disabled;
 
+  /// True while waiting for Firebase; disables the button.
+  bool _submitting = false;
+
+  /// The reason the last sign-in failed, e.g. "Incorrect email or password."
+  String? _error;
+
   @override
   void dispose() {
     _emailController.dispose();
@@ -34,7 +45,8 @@ class _AdminSignInScreenState extends State<AdminSignInScreen> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
+    if (_submitting) return;
     FocusScope.of(context).unfocus();
 
     final isValid = _formKey.currentState!.validate();
@@ -43,20 +55,28 @@ class _AdminSignInScreenState extends State<AdminSignInScreen> {
       return;
     }
 
-    // Step 2: no real authentication yet.
-    Navigator.of(context).pushReplacementNamed(AppRoutes.adminDashboard);
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
+    final navigator = Navigator.of(context);
+    try {
+      await context.read<AuthProvider>().signIn(
+            email: _emailController.text,
+            password: _passwordController.text,
+          );
+      // Replace S5, so Back from the dashboard returns to Home.
+      navigator.pushReplacementNamed(AppRoutes.adminDashboard);
+    } on ServiceException catch (error) {
+      if (!mounted) return;
+      setState(() => _error = error.message);
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
   }
 
-  Future<void> _openCreateAccount() async {
-    final result =
-        await Navigator.of(context).pushNamed(AppRoutes.createAccount);
-
-    // Create account returns the new email so the admin can sign in faster.
-    if (!mounted) return;
-    if (result is String && result.isNotEmpty) {
-      _emailController.text = result;
-      _passwordController.clear();
-    }
+  void _openCreateAccount() {
+    Navigator.of(context).pushNamed(AppRoutes.createAccount);
   }
 
   @override
@@ -81,13 +101,11 @@ class _AdminSignInScreenState extends State<AdminSignInScreen> {
                   title: 'Admin sign in',
                   subtitle: 'For masjid organisers',
                 ),
-                const Gap(AppSpacing.md),
-                const Center(
-                  child: DemoNotice(
-                    text: 'Demo only: sign-in is simulated until Step 3',
-                  ),
-                ),
                 const Gap(AppSpacing.xl),
+                if (_error != null) ...[
+                  FormErrorBanner(message: _error!),
+                  const Gap(AppSpacing.lg),
+                ],
                 AppTextField(
                   label: 'Email',
                   hint: 'name@sabanciuniv.edu',
@@ -111,7 +129,10 @@ class _AdminSignInScreenState extends State<AdminSignInScreen> {
                   onFieldSubmitted: (_) => _submit(),
                 ),
                 const Gap(AppSpacing.xl),
-                PrimaryButton(label: 'Sign in', onPressed: _submit),
+                PrimaryButton(
+                  label: _submitting ? 'Signing in…' : 'Sign in',
+                  onPressed: _submitting ? null : _submit,
+                ),
                 const Gap(AppSpacing.md),
                 AuthFooterLink(
                   prompt: "Don't have an account?",

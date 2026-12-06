@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../models/prayer_schedule.dart';
+import '../providers/auth_provider.dart';
+import '../providers/timetable_provider.dart';
 import '../services/prayer_service.dart';
+import '../services/service_exception.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
@@ -72,8 +76,10 @@ class _PrayerRowError {
 /// times via 24-hour time pickers, and add optional day notes. Validates that
 /// the date is not already scheduled, every iqamah comes after its adhan, and
 /// all five prayers stay in chronological order, then shows the D4
-/// confirmation dialog before returning the [DaySchedule] to S7, which saves
-/// it to the shared timetable used by Home (S1) and the timetable (S2).
+/// confirmation dialog and saves the [DaySchedule] to Firestore through
+/// [TimetableProvider], with the admin's user ID. Home (S1), the timetable
+/// (S2) and the dashboard (S7) show the new times straight away. On success
+/// the form closes and returns true; on failure it stays open with the error.
 class TimetableFormScreen extends StatefulWidget {
   const TimetableFormScreen({
     super.key,
@@ -105,6 +111,9 @@ class _TimetableFormScreenState extends State<TimetableFormScreen> {
   late final TextEditingController _notesController;
 
   bool _showValidationErrors = false;
+
+  /// True while the day is being saved; disables the buttons.
+  bool _saving = false;
   AutovalidateMode _autovalidateMode = AutovalidateMode.disabled;
 
   bool get _isEditing => widget.schedule != null;
@@ -293,6 +302,7 @@ class _TimetableFormScreenState extends State<TimetableFormScreen> {
   }
 
   Future<void> _submit() async {
+    if (_saving) return;
     FocusScope.of(context).unfocus();
 
     final notesValid = _formKey.currentState!.validate();
@@ -341,8 +351,22 @@ class _TimetableFormScreenState extends State<TimetableFormScreen> {
         [for (final prayer in _prayers) prayer.toSchedule(date)],
       ),
       notes: notes.isEmpty ? null : notes,
+      updatedBy: context.read<AuthProvider>().user?.uid,
     );
-    Navigator.of(context).pop(result);
+    final provider = context.read<TimetableProvider>();
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+
+    setState(() => _saving = true);
+    try {
+      // If the date was changed, the old day is replaced by the new one.
+      await provider.saveDay(result, replacing: widget.schedule?.date);
+      navigator.pop(true);
+    } on ServiceException catch (error) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      messenger.showSnackBar(SnackBar(content: Text(error.message)));
+    }
   }
 
   @override
@@ -485,14 +509,16 @@ class _TimetableFormScreenState extends State<TimetableFormScreen> {
                     Expanded(
                       child: SecondaryButton(
                         label: 'Cancel',
-                        onPressed: () => Navigator.of(context).pop(),
+                        onPressed: _saving ? null : () => Navigator.of(context).pop(),
                       ),
                     ),
                     const Gap(AppSpacing.md),
                     Expanded(
                       child: PrimaryButton(
-                        label: _isEditing ? 'Save changes' : 'Add timetable',
-                        onPressed: _submit,
+                        label: _saving
+                            ? 'Saving…'
+                            : (_isEditing ? 'Save changes' : 'Add timetable'),
+                        onPressed: _saving ? null : _submit,
                       ),
                     ),
                   ],

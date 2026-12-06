@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
 
-import '../models/friday_update.dart';
+import '../models/announcement.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/date_format.dart';
 import 'tag_chip.dart';
 
-/// Card that displays one [FridayUpdate] model object.
+/// Card that displays one Friday update: an [Announcement] in the Jumu'ah
+/// category, loaded from Firestore.
 ///
-/// The X button calls [onRemove]; the parent screen removes the item from
-/// its list and offers Undo.
+/// The X button calls [onRemove]; the parent screen hides the update on
+/// this device and offers Undo.
 class FridayUpdateCard extends StatelessWidget {
   const FridayUpdateCard({
     super.key,
@@ -19,15 +20,13 @@ class FridayUpdateCard extends StatelessWidget {
     this.onTap,
   });
 
-  final FridayUpdate update;
+  final Announcement update;
   final VoidCallback onRemove;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final meta = update.isDemo
-        ? '${DateFormatter.short(update.date)}  ·  Demo'
-        : DateFormatter.short(update.date);
+    final meta = DateFormatter.short(update.publishedAt);
 
     return Card(
       margin: EdgeInsets.zero,
@@ -52,7 +51,7 @@ class FridayUpdateCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  TagChip(label: update.category),
+                  TagChip(label: update.category.label),
                   const Gap(AppSpacing.sm),
                   Expanded(
                     child: Text(
@@ -77,7 +76,7 @@ class FridayUpdateCard extends StatelessWidget {
                   children: [
                     Text(update.title, style: AppTextStyles.title),
                     const Gap(AppSpacing.xs),
-                    Text(update.body, style: AppTextStyles.bodySecondary),
+                    Text(update.description, style: AppTextStyles.bodySecondary),
                   ],
                 ),
               ),

@@ -26,6 +26,7 @@ class AppColors {
 
   // States
   static const Color error = Color(0xFFB3261E);
+  static const Color errorBackground = Color(0xFFFBEAE9);
   static const Color success = Color(0xFF2E6B4F);
 
   // Prayer times and announcements (S1–S3)
