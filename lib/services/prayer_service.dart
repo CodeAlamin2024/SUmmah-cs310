@@ -28,7 +28,11 @@ class PrayerEvent {
 
 /// What the countdown card shows: the next event and how far along we are.
 class NextPrayerStatus {
-  const NextPrayerStatus({required this.next, required this.previous, required this.now});
+  const NextPrayerStatus({
+    required this.next,
+    required this.previous,
+    required this.now,
+  });
 
   final PrayerEvent next;
   final PrayerEvent? previous;
@@ -37,7 +41,8 @@ class NextPrayerStatus {
   Duration get remaining => next.time.difference(now);
 
   /// True when the next event is on a later day (after Isha).
-  bool get isTomorrow => next.schedule.date.isAfter(PrayerService.dateOnly(now));
+  bool get isTomorrow =>
+      next.schedule.date.isAfter(PrayerService.dateOnly(now));
 
   /// Share of the time between the previous and the next event that has passed.
   double get progress {
@@ -50,7 +55,8 @@ class NextPrayerStatus {
   }
 }
 
-/// Prayer-time calculations, always in Türkiye time.
+/// Prayer-time calculations, always in Türkiye time. Pure logic with no
+/// data access: the times themselves come from the timetable provider.
 ///
 /// Türkiye has used UTC+3 all year since 2016, so the time at the masjid is
 /// the current UTC time plus three hours, whatever time zone the phone is set
@@ -71,10 +77,19 @@ class PrayerService {
   static DateTime todayInTurkey() => dateOnly(nowInTurkey());
 
   /// Midnight of [date]'s calendar day, as a UTC value.
-  static DateTime dateOnly(DateTime date) => DateTime.utc(date.year, date.month, date.day);
+  static DateTime dateOnly(DateTime date) =>
+      DateTime.utc(date.year, date.month, date.day);
 
   static bool isSameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
+
+  /// The date of this week's Jumu'ah: [today] if it is a Friday, otherwise
+  /// the next Friday.
+  static DateTime nextFriday(DateTime today) {
+    final date = dateOnly(today);
+    final daysAhead = (DateTime.friday - date.weekday) % 7;
+    return date.add(Duration(days: daysAhead));
+  }
 
   /// Every adhan and iqamah of [day], in time order.
   static List<PrayerEvent> eventsFor(DaySchedule day) {
@@ -119,7 +134,9 @@ class PrayerService {
   /// The prayer to highlight in today's list, or null once all of today's
   /// prayers have finished.
   static Prayer? highlightedPrayer(NextPrayerStatus? status, DateTime now) {
-    if (status == null || !isSameDay(status.next.schedule.date, now)) return null;
+    if (status == null || !isSameDay(status.next.schedule.date, now)) {
+      return null;
+    }
     return status.next.prayer;
   }
 }

@@ -1,0 +1,81 @@
+{
+  "jumuah": {
+    "khutbahTime": "13:00",
+    "salahTime": "13:20",
+    "locationName": "Sabancı University Masjid",
+    "locationNote": "Main prayer hall, next to the University Center. The overflow room opens when the hall is full.",
+    "khutbahNote": "The khutbah is given in Turkish with a short English summary.",
+    "notices": [
+      "Arrive about ten minutes early: the main hall fills quickly.",
+      "Use the overflow area when the hall is full.",
+      "Please keep phones on silent during the khutbah."
+    ]
+  },
+  "timetable": {
+    "daysBefore": 3,
+    "daysAfter": 13,
+    "prayers": [
+      { "prayer": "fajr", "adhan": "06:23", "dailyChangeMinutes": 1.0, "iqamahAfterMinutes": 20 },
+      { "prayer": "dhuhr", "adhan": "12:50", "dailyChangeMinutes": 0.1, "iqamahAfterMinutes": 12 },
+      { "prayer": "asr", "adhan": "15:26", "dailyChangeMinutes": -0.4, "iqamahAfterMinutes": 10 },
+      { "prayer": "maghrib", "adhan": "17:44", "dailyChangeMinutes": -0.6, "iqamahAfterMinutes": 5 },
+      { "prayer": "isha", "adhan": "19:10", "dailyChangeMinutes": -0.5, "iqamahAfterMinutes": 20 }
+    ],
+    "friday": {
+      "dhuhrIqamah": "13:20",
+      "notes": "Jumu'ah replaces Dhuhr today. Khutbah 13:00, salah 13:20."
+    }
+  },
+  "announcements": [
+    {
+      "title": "Fajr iqamah is now about 20 minutes after adhan",
+      "description": "With sunrise getting later, Fajr iqamah has moved to about 20 minutes after the adhan. Check the timetable for the exact time each day.",
+      "category": "important",
+      "daysAgo": 1
+    },
+    {
+      "title": "Thursday halaqa after Maghrib",
+      "description": "A short weekly study circle open to all students, with a different topic each week. Tea is served afterwards, and newcomers are always welcome.",
+      "category": "events",
+      "daysAgo": 3,
+      "imageUrl": "https://raw.githubusercontent.com/CodeAlamin2024/SUmmah-cs310/main/docs/images/halaqa.jpg",
+      "eventTime": "Thursdays after Maghrib",
+      "location": "Masjid study room"
+    },
+    {
+      "title": "Arrive early for Jumu'ah",
+      "description": "The main hall fills quickly. Please arrive ten minutes before the khutbah.",
+      "category": "jumuah",
+      "daysAgo": 6
+    },
+    {
+      "title": "Overflow area opens this Friday",
+      "description": "Volunteers will guide latecomers to the overflow room next to the main hall.",
+      "category": "jumuah",
+      "daysAgo": 7
+    },
+    {
+      "title": "Wudu area cleaning at 12:30",
+      "description": "The wudu area will be closed for ten minutes before the khutbah for cleaning.",
+      "category": "jumuah",
+      "daysAgo": 9
+    },
+    {
+      "title": "Volunteers needed for masjid cleaning",
+      "description": "Help keep the masjid clean this Saturday morning. Speak to the masjid committee after Dhuhr to sign up.",
+      "category": "general",
+      "daysAgo": 10,
+      "eventTime": "Saturday, 10:00",
+      "location": "Sabancı University Masjid"
+    },
+    {
+      "title": "Welcome tea for new students",
+      "description": "Meet other students and the masjid committee over tea after Isha. Everyone is welcome.",
+      "category": "events",
+      "daysAgo": 14,
+      "imageUrl": "https://raw.githubusercontent.com/CodeAlamin2024/SUmmah-cs310/main/docs/images/tea.jpg",
+      "eventTime": "Wednesday after Isha",
+      "location": "Masjid entrance hall"
+    }
+  ]
+}
