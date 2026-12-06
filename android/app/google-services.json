@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "438039241060",
+    "project_id": "summa-cs310",
+    "storage_bucket": "summa-cs310.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:438039241060:android:cce1fb10f54c2e9fc9da71",
+        "android_client_info": {
+          "package_name": "com.example.summah"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDFZVRnVnvm_8HIwDS5UdE0_fHKQA15FDE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
