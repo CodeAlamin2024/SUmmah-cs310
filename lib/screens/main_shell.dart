@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../models/announcement.dart';
-import '../state/app_state.dart';
+import '../providers/announcement_provider.dart';
 import '../utils/app_routes.dart';
 import 'announcements_screen.dart';
 import 'home_screen.dart';
@@ -37,7 +38,7 @@ class _MainShellState extends State<MainShell> {
       HomeScreen(
         onOpenTimetable: () => _goToTab(MainShell.timetableTab),
         onOpenAnnouncements: () {
-          AppState.instance.setFilter(null);
+          context.read<AnnouncementProvider>().setFilter(null);
           _goToTab(MainShell.announcementsTab);
         },
         onOpenJumuah: () => _goToTab(MainShell.jumuahTab),
@@ -47,13 +48,13 @@ class _MainShellState extends State<MainShell> {
       JumuahScreen(
         // "All Friday updates" opens S3 already filtered to Jumu'ah.
         onSeeAllUpdates: () {
-          AppState.instance.setFilter(AnnouncementCategory.jumuah);
+          context.read<AnnouncementProvider>().setFilter(AnnouncementCategory.jumuah);
           _goToTab(MainShell.announcementsTab);
         },
         // Tapping a Friday update opens it on the detail screen (S3.1).
         onOpenUpdate: (update) => Navigator.of(context).pushNamed(
           AppRoutes.announcementDetail,
-          arguments: Announcement.fromFridayUpdate(update),
+          arguments: update,
         ),
       ), // S4
     ];

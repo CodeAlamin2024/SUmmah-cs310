@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
-import 'tag_chip.dart';
 
 /// Logo + title + subtitle block at the top of the sign-in screen.
 class AuthHeader extends StatelessWidget {
@@ -32,18 +31,6 @@ class AuthHeader extends StatelessWidget {
             style: AppTextStyles.bodySecondary, textAlign: TextAlign.center),
       ],
     );
-  }
-}
-
-/// Dashed-style notice that the screen is UI-only in Step 2.
-class DemoNotice extends StatelessWidget {
-  const DemoNotice({super.key, required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return TagChip(label: text, icon: Icons.science_outlined, outlined: true);
   }
 }
 

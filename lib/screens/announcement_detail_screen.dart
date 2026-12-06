@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../models/announcement.dart';
-import '../state/app_state.dart';
+import '../providers/announcement_provider.dart';
+import '../providers/load_status.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
@@ -22,38 +24,40 @@ import 'announcements_screen.dart';
 /// Navigator.of(context).pushNamed(AppRoutes.announcementDetail, arguments: announcement);
 /// ```
 ///
-/// Shows the full text, the network image and any event details. If an
-/// admin edits the announcement while it is open, the screen updates.
+/// Shows the full text, the network image and any event details. It reads
+/// the latest version from [AnnouncementProvider], so an admin's edit
+/// appears while it is open, and a deleted announcement shows a message
+/// instead of stale content.
 class AnnouncementDetailScreen extends StatelessWidget {
   const AnnouncementDetailScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     final argument = ModalRoute.of(context)?.settings.arguments;
-    final state = AppState.instance;
+    final provider = context.watch<AnnouncementProvider>();
 
     return Scaffold(
       appBar: AppBar(title: const Text('Announcement')),
-      body: ListenableBuilder(
-        listenable: state,
-        builder: (context, _) {
+      body: Builder(
+        builder: (context) {
           if (argument is! Announcement) {
-            return ResponsiveScrollBody(
-              child: EmptyState(
-                icon: Icons.campaign_outlined,
-                title: 'Announcement not available',
-                message: 'This announcement could not be opened.',
-                actionLabel: 'Go back',
-                onAction: () => Navigator.of(context).pop(),
-              ),
+            return _Unavailable(
+              title: 'Announcement not available',
+              message: 'This announcement could not be opened.',
             );
           }
-          // Use the latest version from the feed if there is one.
-          final inFeed = state.announcementById(argument.id);
-          final announcement = inFeed ?? argument;
+          // Use the latest version from the data source if there is one.
+          final latest = provider.announcementById(argument.id);
+          if (latest == null && provider.status == LoadStatus.ready) {
+            return _Unavailable(
+              title: 'Announcement removed',
+              message: 'The masjid has removed this announcement.',
+            );
+          }
+          final announcement = latest ?? argument;
           return _Body(
             announcement: announcement,
-            canHide: inFeed != null && !state.isHidden(announcement.id),
+            canHide: latest != null && !provider.isHidden(announcement.id),
           );
         },
       ),
@@ -138,6 +142,26 @@ class _Body extends StatelessWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _Unavailable extends StatelessWidget {
+  const _Unavailable({required this.title, required this.message});
+
+  final String title;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return ResponsiveScrollBody(
+      child: EmptyState(
+        icon: Icons.campaign_outlined,
+        title: title,
+        message: message,
+        actionLabel: 'Go back',
+        onAction: () => Navigator.of(context).pop(),
       ),
     );
   }

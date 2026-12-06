@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../providers/load_status.dart';
+import '../providers/timetable_provider.dart';
 import '../services/prayer_service.dart';
-import '../state/app_state.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/date_format.dart';
 import '../widgets/countdown_timer.dart';
+import '../widgets/data_state.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/prayer_card.dart';
 import '../widgets/responsive_scroll_body.dart';
@@ -16,8 +19,9 @@ import '../widgets/responsive_scroll_body.dart';
 /// Adhan and iqamah times for today or any chosen date (arrows or the
 /// calendar button). Today's next prayer is highlighted, a banner says how
 /// long until the next adhan or iqamah, and the masjid's notes for the day
-/// are shown under the table. Dates without published times show an empty
-/// state instead of an error.
+/// are shown under the table. The times come from [TimetableProvider]
+/// (Firestore), with a loading state, an error state with "Try again", and
+/// an empty state for dates without published times.
 ///
 /// This widget is a tab body: the bottom navigation bar is provided by the
 /// parent shell, so there is no Scaffold here.
@@ -57,19 +61,19 @@ class _TimetableScreenState extends State<TimetableScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final state = AppState.instance;
+    final timetable = context.watch<TimetableProvider>();
 
     return SafeArea(
       bottom: false,
-      child: ListenableBuilder(
-        listenable: state,
-        builder: (context, _) => ClockBuilder(
+      child: ClockBuilder(
           builder: (context, now) {
             final today = PrayerService.dateOnly(now);
             final selected = _selected ?? today;
             final isToday = PrayerService.isSameDay(selected, today);
-            final day = state.dayFor(selected);
-            final status = isToday ? PrayerService.status(state.dayFor, now) : null;
+            final loaded = timetable.status == LoadStatus.ready;
+            final day = timetable.dayFor(selected);
+            final status =
+                isToday && loaded ? PrayerService.status(timetable.dayFor, now) : null;
             final notes = day?.notes;
 
             return ResponsiveScrollBody(
@@ -117,7 +121,15 @@ class _TimetableScreenState extends State<TimetableScreen> {
                       ),
                     ),
                   const Gap(AppSpacing.md),
-                  if (day != null) ...[
+                  if (timetable.status == LoadStatus.loading)
+                    const LoadingPanel(message: 'Loading prayer times…')
+                  else if (timetable.status == LoadStatus.error)
+                    ErrorPanel(
+                      title: 'Could not load prayer times',
+                      message: timetable.errorMessage ?? '',
+                      onRetry: timetable.retry,
+                    )
+                  else if (day != null) ...[
                     PrayerTable(
                       prayers: day.prayers,
                       showArabic: true,
@@ -143,7 +155,6 @@ class _TimetableScreenState extends State<TimetableScreen> {
             );
           },
         ),
-      ),
     );
   }
 }
@@ -270,7 +281,7 @@ class _InfoBanner extends StatelessWidget {
                 ),
                 const Gap(2),
                 Text(subtitle, style: AppTextStyles.caption),
-                if (action != null) action,
+                ?action,
               ],
             ),
           ),
