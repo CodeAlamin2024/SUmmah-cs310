@@ -148,13 +148,15 @@ class FirebaseAuthService implements AuthService {
         return 'That password is too weak. Use at least 8 characters, '
             'with letters and numbers.';
       case 'operation-not-allowed':
-        return 'Email sign-in is not enabled for this Firebase project.';
+      case 'configuration-not-found':
+        return 'Email sign-in is not enabled for this Firebase project yet. '
+            'Turn on Email/Password in Firebase console → Authentication.';
       case 'too-many-requests':
         return 'Too many attempts. Wait a few minutes and try again.';
       case 'network-request-failed':
         return 'No internet connection. Check your connection and try again.';
       default:
-        return 'Sign-in failed ($code). Please try again.';
+        return 'Something went wrong ($code). Please try again.';
     }
   }
 }
