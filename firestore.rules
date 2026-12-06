@@ -1,0 +1,43 @@
+rules_version = '2';
+
+// Cloud Firestore security rules for SUmmah.
+// Paste these into Firebase console → Firestore Database → Rules → Publish,
+// or deploy them with `firebase deploy --only firestore:rules`.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // Admin profiles: each admin can read and write only their own.
+    match /users/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Announcements: students can read all of them without signing in.
+    // An admin can publish under their own user ID and can edit or delete
+    // only the announcements they published.
+    match /announcements/{id} {
+      allow read: if true;
+      allow create: if signedIn()
+          && request.resource.data.authorId == request.auth.uid;
+      allow update: if signedIn()
+          && resource.data.authorId == request.auth.uid
+          && request.resource.data.authorId == request.auth.uid;
+      allow delete: if signedIn()
+          && resource.data.authorId == request.auth.uid;
+    }
+
+    // Prayer timetable (one document per day) and Jumu'ah details:
+    // anyone can read, signed-in admins can change them.
+    match /timetable/{day} {
+      allow read: if true;
+      allow write: if signedIn();
+    }
+
+    match /masjid/{doc} {
+      allow read: if true;
+      allow write: if signedIn();
+    }
+  }
+}
