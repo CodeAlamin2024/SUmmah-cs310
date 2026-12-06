@@ -23,15 +23,9 @@ class DefaultFirebaseOptions {
       case TargetPlatform.android:
         return android;
       case TargetPlatform.iOS:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for ios - '
-          'you can reconfigure this by running the FlutterFire CLI again.',
-        );
+        return ios;
       case TargetPlatform.macOS:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for macos - '
-          'you can reconfigure this by running the FlutterFire CLI again.',
-        );
+        return macos;
       case TargetPlatform.windows:
         throw UnsupportedError(
           'DefaultFirebaseOptions have not been configured for windows - '
@@ -64,5 +58,27 @@ class DefaultFirebaseOptions {
     messagingSenderId: '438039241060',
     projectId: 'summa-cs310',
     storageBucket: 'summa-cs310.firebasestorage.app',
+  );
+
+  // Added from ios/Runner/GoogleService-Info.plist: `flutterfire configure`
+  // registered the Apple app but stopped before writing these options.
+  static const FirebaseOptions ios = FirebaseOptions(
+    apiKey: 'AIzaSyDlwt2Y1T-249hTG5bl8v-Gd8v5J5BBw80',
+    appId: '1:438039241060:ios:9d9cdfe4b7e3ff38c9da71',
+    messagingSenderId: '438039241060',
+    projectId: 'summa-cs310',
+    storageBucket: 'summa-cs310.firebasestorage.app',
+    iosBundleId: 'com.example.summah',
+  );
+
+  // Added from ios/Runner/GoogleService-Info.plist: `flutterfire configure`
+  // registered the Apple app but stopped before writing these options.
+  static const FirebaseOptions macos = FirebaseOptions(
+    apiKey: 'AIzaSyDlwt2Y1T-249hTG5bl8v-Gd8v5J5BBw80',
+    appId: '1:438039241060:ios:9d9cdfe4b7e3ff38c9da71',
+    messagingSenderId: '438039241060',
+    projectId: 'summa-cs310',
+    storageBucket: 'summa-cs310.firebasestorage.app',
+    iosBundleId: 'com.example.summah',
   );
 }
