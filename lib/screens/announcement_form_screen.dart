@@ -36,6 +36,7 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _titleController;
   late final TextEditingController _descriptionController;
+  late final TextEditingController _locationController;
 
   AnnouncementCategory? _selectedCategory;
   DateTime? _selectedDate;
@@ -44,7 +45,13 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
   /// True while the announcement is being saved; disables the buttons.
   bool _saving = false;
 
+  DateTime? _eventAt;
+  String? _legacyEventTime;
+  bool _showEventError = false;
+
   bool get _isEditing => widget.initialAnnouncement != null;
+
+  bool get _isEvent => _selectedCategory == AnnouncementCategory.events;
 
   @override
   void initState() {
@@ -55,12 +62,16 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
         TextEditingController(text: initial?.description ?? '');
     _selectedCategory = initial?.category;
     _selectedDate = initial?.publishedAt;
+    _locationController = TextEditingController(text: initial?.location ?? '');
+    _eventAt = initial?.eventAt;
+    _legacyEventTime = initial?.eventAt == null ? initial?.eventTime : null;
   }
 
   @override
   void dispose() {
     _titleController.dispose();
     _descriptionController.dispose();
+    _locationController.dispose();
     super.dispose();
   }
 
@@ -70,14 +81,18 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
       return _titleController.text.trim().isNotEmpty ||
           _descriptionController.text.trim().isNotEmpty ||
           _selectedCategory != null ||
-          _selectedDate != null;
+          _selectedDate != null ||
+          _eventAt != null ||
+          _locationController.text.trim().isNotEmpty;
     }
     final dateChanged = _selectedDate != null &&
         !DateFormatter.isSameDay(_selectedDate!, initial.publishedAt);
     return _titleController.text.trim() != initial.title ||
         _descriptionController.text.trim() != initial.description ||
         _selectedCategory != initial.category ||
-        dateChanged;
+        dateChanged ||
+        _eventAt != initial.eventAt ||
+        _locationController.text.trim() != (initial.location ?? '');
   }
 
   Future<void> _handleClose() async {
@@ -128,13 +143,76 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
     setState(() => _selectedDate = picked);
   }
 
+  static String _formatEvent(DateTime eventAt) =>
+      '${DateFormatter.shortWithWeekday(eventAt)}, ${DateFormatter.time(eventAt)}';
+
+  String? get _eventTimeError {
+    if (!_isEvent) return null;
+    final eventAt = _eventAt;
+    if (eventAt == null) {
+      return _legacyEventTime == null ? 'Choose the event date and time' : null;
+    }
+    final unchanged = eventAt == widget.initialAnnouncement?.eventAt;
+    if (!unchanged && eventAt.isBefore(DateTime.now())) {
+      return 'Choose a time in the future';
+    }
+    return null;
+  }
+
+  Future<void> _pickEventTime() async {
+    FocusScope.of(context).unfocus();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final current = _eventAt;
+    final initialDate = current ?? today.add(const Duration(days: 1));
+    final firstDate = current != null && current.isBefore(today)
+        ? DateTime(current.year, current.month, current.day)
+        : today;
+
+    final date = await showDatePicker(
+      context: context,
+      initialDate: initialDate,
+      firstDate: firstDate,
+      lastDate: DateTime(2030, 12, 31),
+    );
+    if (!mounted || date == null) return;
+
+    final time = await showTimePicker(
+      context: context,
+      initialTime: current == null
+          ? const TimeOfDay(hour: 19, minute: 0)
+          : TimeOfDay.fromDateTime(current),
+      builder: (context, child) {
+        return MediaQuery(
+          data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+          child: child!,
+        );
+      },
+    );
+    if (!mounted || time == null) return;
+
+    setState(() {
+      _eventAt = DateTime(
+        date.year,
+        date.month,
+        date.day,
+        time.hour,
+        time.minute,
+      );
+      _legacyEventTime = null;
+    });
+  }
+
   Future<void> _submit() async {
     if (_saving) return;
     FocusScope.of(context).unfocus();
 
     final isValid = _formKey.currentState!.validate();
-    if (!isValid) {
-      setState(() => _autovalidateMode = AutovalidateMode.onUserInteraction);
+    if (!isValid || _eventTimeError != null) {
+      setState(() {
+        _showEventError = true;
+        _autovalidateMode = AutovalidateMode.onUserInteraction;
+      });
       return;
     }
 
@@ -176,17 +254,29 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
 
+    final eventAt = _isEvent ? _eventAt : null;
+    final eventTime = !_isEvent
+        ? null
+        : (eventAt != null ? _formatEvent(eventAt) : _legacyEventTime);
+    final location = _isEvent ? _locationController.text.trim() : null;
+
     setState(() => _saving = true);
     try {
       final initial = widget.initialAnnouncement;
       if (initial != null) {
         await provider.update(
-          initial.copyWith(
-            title: title,
-            description: description,
-            category: _selectedCategory,
-            publishedAt: publishDate,
-          ),
+          initial
+              .copyWith(
+                title: title,
+                description: description,
+                category: _selectedCategory,
+                publishedAt: publishDate,
+              )
+              .withEventDetails(
+                eventTime: eventTime,
+                location: location,
+                eventAt: eventAt,
+              ),
         );
       } else {
         await provider.create(
@@ -196,6 +286,9 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
             description: description,
             category: _selectedCategory!,
             publishedAt: publishDate,
+            eventTime: eventTime,
+            location: location,
+            eventAt: eventAt,
             authorId: author?.uid,
             authorName: author?.displayName,
           ),
@@ -214,6 +307,11 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
     final dateText = _selectedDate == null
         ? 'Today'
         : DateFormatter.medium(_selectedDate!);
+    final eventAt = _eventAt;
+    final eventLabel = eventAt != null
+        ? _formatEvent(eventAt)
+        : (_legacyEventTime ?? 'Choose date and time');
+    final eventError = _showEventError ? _eventTimeError : null;
 
     return PopScope(
       canPop: false,
@@ -287,6 +385,40 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
                   onChanged: (value) =>
                       setState(() => _selectedCategory = value),
                 ),
+                if (_isEvent) ...[
+                  const Gap(AppSpacing.lg),
+                  const Text('Event date and time', style: AppTextStyles.label),
+                  const Gap(AppSpacing.xs + 2),
+                  InkWell(
+                    onTap: _pickEventTime,
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                    child: InputDecorator(
+                      decoration: InputDecoration(
+                        suffixIcon: const Icon(Icons.event_outlined, size: 20),
+                        errorText: eventError,
+                        errorMaxLines: 2,
+                      ),
+                      child: Text(
+                        eventLabel,
+                        style: eventAt == null && _legacyEventTime == null
+                            ? AppTextStyles.bodySecondary
+                            : AppTextStyles.body,
+                      ),
+                    ),
+                  ),
+                  const Gap(AppSpacing.lg),
+                  const Text('Event location', style: AppTextStyles.label),
+                  const Gap(AppSpacing.xs + 2),
+                  TextFormField(
+                    controller: _locationController,
+                    textCapitalization: TextCapitalization.sentences,
+                    style: AppTextStyles.body,
+                    validator: Validators.eventLocation,
+                    decoration: const InputDecoration(
+                      hintText: 'For example, Masjid study room',
+                    ),
+                  ),
+                ],
                 const Gap(AppSpacing.lg),
                 const Text(
                   'Publication date (optional)',
