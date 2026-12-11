@@ -271,6 +271,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         automaticallyImplyLeading: false,
         title: const Text('Admin dashboard'),
         actions: [
+          IconButton(
+            tooltip: 'Your profile',
+            icon: const Icon(Icons.person_outline, color: AppColors.primary),
+            onPressed: () =>
+                Navigator.of(context).pushNamed(AppRoutes.profile),
+          ),
           TextButton.icon(
             onPressed: _exitToStudentView,
             style: TextButton.styleFrom(
