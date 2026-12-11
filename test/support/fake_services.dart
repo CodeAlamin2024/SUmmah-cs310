@@ -11,6 +11,7 @@ import 'package:summah/services/app_services.dart';
 import 'package:summah/services/auth_service.dart';
 import 'package:summah/services/masjid_service.dart';
 import 'package:summah/services/preferences_service.dart';
+import 'package:summah/services/profile_service.dart';
 import 'package:summah/services/prayer_service.dart';
 import 'package:summah/services/seed_service.dart';
 import 'package:summah/services/service_exception.dart';
@@ -36,17 +37,22 @@ class TestServices {
     FakeTimetableService? timetable,
     FakeMasjidService? masjid,
     InMemoryPreferences? preferences,
+    FakeProfileService? profile,
   }) : auth = auth ?? FakeAuthService(),
        announcements = announcements ?? FakeAnnouncementService(),
        timetable = timetable ?? FakeTimetableService(),
        masjid = masjid ?? FakeMasjidService(),
-       preferences = preferences ?? InMemoryPreferences();
+       preferences = preferences ?? InMemoryPreferences(),
+       profile = profile ?? FakeProfileService() {
+    this.profile.auth = this.auth;
+  }
 
   final FakeAuthService auth;
   final FakeAnnouncementService announcements;
   final FakeTimetableService timetable;
   final FakeMasjidService masjid;
   final InMemoryPreferences preferences;
+  final FakeProfileService profile;
 
   AppServices get app => AppServices(
     auth: auth,
@@ -54,6 +60,7 @@ class TestServices {
     timetable: timetable,
     masjid: masjid,
     preferences: preferences,
+    profile: profile,
   );
 
   /// Services filled from `assets/seed/sample_data.json` by the real
@@ -65,6 +72,7 @@ class TestServices {
   }) async {
     final services = TestServices();
     services.auth.addAccount(testAdmin, testPassword);
+    services.profile.profiles[testAdmin.uid] = testAdmin;
     await SeedService(
       announcements: services.announcements,
       timetable: services.timetable,
@@ -284,4 +292,30 @@ class InMemoryPreferences implements PreferencesService {
   @override
   Future<void> saveHiddenAnnouncementIds(List<String> ids) async =>
       hiddenIds = [...ids];
+}
+
+class FakeProfileService implements ProfileService {
+  final Map<String, AppUser> profiles = {};
+  final StreamController<void> _changes = StreamController.broadcast();
+  FakeAuthService? auth;
+
+  Object? loadError;
+
+  @override
+  Stream<AppUser?> watchProfile(String uid) async* {
+    final error = loadError;
+    if (error != null) throw error;
+    yield profiles[uid];
+    yield* _changes.stream.map((_) => profiles[uid]);
+  }
+
+  @override
+  Future<void> saveProfile(AppUser profile) async {
+    profiles[profile.uid] = profile;
+    _changes.add(null);
+    final signedIn = auth?.currentUser;
+    if (signedIn != null && signedIn.uid == profile.uid) {
+      auth!.signInAs(profile);
+    }
+  }
 }

@@ -3,9 +3,11 @@ import 'package:provider/provider.dart';
 
 import '../models/announcement.dart';
 import '../models/app_user.dart';
+import '../models/jumuah_info.dart';
 import '../models/prayer_schedule.dart';
 import '../providers/announcement_provider.dart';
 import '../providers/auth_provider.dart';
+import '../providers/jumuah_provider.dart';
 import '../providers/load_status.dart';
 import '../providers/timetable_provider.dart';
 import '../services/app_services.dart';
@@ -21,6 +23,7 @@ import '../widgets/data_state.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/responsive_scroll_body.dart';
 import 'announcement_form_screen.dart';
+import 'jumuah_form_screen.dart';
 import 'timetable_form_screen.dart';
 
 enum _AdminSection { announcements, timetable }
@@ -175,6 +178,18 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     }
   }
 
+  Future<void> _openJumuahForm(JumuahInfo? existing) async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        settings: const RouteSettings(name: AppRoutes.jumuahForm),
+        builder: (_) => JumuahFormScreen(initialInfo: existing),
+      ),
+    );
+
+    if (!mounted || saved != true) return;
+    _showMessage("Jumu'ah details saved");
+  }
+
   DateTime _nextAvailableScheduleDate(List<DaySchedule> days) {
     if (days.isEmpty) return PrayerService.todayInTurkey();
     return days.last.date.add(const Duration(days: 1));
@@ -256,6 +271,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         automaticallyImplyLeading: false,
         title: const Text('Admin dashboard'),
         actions: [
+          IconButton(
+            tooltip: 'Your profile',
+            icon: const Icon(Icons.person_outline, color: AppColors.primary),
+            onPressed: () =>
+                Navigator.of(context).pushNamed(AppRoutes.profile),
+          ),
           TextButton.icon(
             onPressed: _exitToStudentView,
             style: TextButton.styleFrom(
@@ -340,6 +361,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               _buildAnnouncementsSection(announcements, mine, user)
             else
               _buildTimetableSection(timetable, days, user),
+            const Gap(AppSpacing.xl),
+            _JumuahAdminSection(onEdit: _openJumuahForm),
           ],
         ),
       ),
@@ -488,6 +511,77 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           textAlign: TextAlign.center,
         ),
       ],
+    );
+  }
+}
+
+class _JumuahAdminSection extends StatelessWidget {
+  const _JumuahAdminSection({required this.onEdit});
+
+  final ValueChanged<JumuahInfo?> onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<JumuahProvider>();
+    final info = provider.info;
+
+    if (provider.status == LoadStatus.loading) {
+      return const LoadingPanel(message: "Loading Jumu'ah details…");
+    }
+    if (provider.status == LoadStatus.error) {
+      return ErrorPanel(
+        title: "Could not load Jumu'ah details",
+        message: provider.errorMessage ?? '',
+        onRetry: provider.retry,
+      );
+    }
+
+    return Card(
+      margin: EdgeInsets.zero,
+      elevation: 0,
+      color: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        side: const BorderSide(color: AppColors.border),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          AppSpacing.md,
+          AppSpacing.xs,
+          AppSpacing.md,
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.mosque_outlined, color: AppColors.primary),
+            const Gap(AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text("This week's Jumu'ah", style: AppTextStyles.title),
+                  const Gap(AppSpacing.xs),
+                  Text(
+                    info == null
+                        ? 'Not published yet'
+                        : 'Khutbah ${info.khutbahTime}  ·  '
+                              'Salah ${info.salahTime}',
+                    style: AppTextStyles.caption,
+                  ),
+                ],
+              ),
+            ),
+            TextButton(
+              onPressed: () => onEdit(info),
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.primary,
+                textStyle: AppTextStyles.link,
+              ),
+              child: Text(info == null ? 'Publish' : "Edit Jumu'ah"),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

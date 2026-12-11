@@ -14,7 +14,8 @@ timetable.
 comes from **Cloud Firestore**, admins sign in with **Firebase
 Authentication** (email and password), shared state is managed with
 **Provider**, and the selected announcement filter and hidden announcements
-are saved with **Shared Preferences**. The timetable is illustrative sample
+are saved with **Shared Preferences**. Admins can edit this week's Jumu'ah
+details (S10) and their own profile (S11). The timetable is illustrative sample
 data and must be verified with the masjid administration before real-world
 use.
 
@@ -44,7 +45,7 @@ Omer Faruk Eliuz (32592) was a member until Step 2.2.
 | 2.2 | Mustafa EsadHasozhan | S4 Jumu'ah, S5 Admin sign in, S6 Create account |
 | 2.2 | Omer Faruk Eliuz | S7 Admin dashboard, S8 Announcement form, S9 Timetable form |
 | 3 | Alamin Bawa Idris | Firebase integration, models, services, providers, authentication, CRUD, Shared Preferences |
-| 3 | Mustafa EsadHasozhan | Review and verification of the Step 3 features |
+| 3 | Mustafa EsadHasozhan | Jumu'ah form (S10): admins edit `masjid/jumuah` through `JumuahProvider`; admin profile (S11): `ProfileService` + `ProfileProvider` reading and saving `users/{uid}`; tests for both |
 
 Planning notes from Step 2.1 are in [`docs/step2/`](docs/step2/).
 
@@ -151,7 +152,7 @@ abstract class with a Firebase implementation, created in
 | `announcements/{id}` | `Announcement` | `title`, `description`, `category` (general · jumuah · events · important), `publishedAt` (timestamp), `imageUrl`?, `eventTime`?, `location`?, `authorId` (Firebase Auth user ID), `authorName`, `createdAt`, `updatedAt` |
 | `timetable/{yyyy-MM-dd}` | `DaySchedule` + `PrayerSchedule` | `date`, `prayers` (list of `{prayer, adhan "HH:mm", iqamah "HH:mm"}`), `notes`?, `updatedBy` (user ID), `updatedAt` |
 | `masjid/jumuah` | `JumuahInfo` | `khutbahTime`, `salahTime`, `locationName`, `locationNote`, `khutbahNote`, `notices` (list), `updatedBy` |
-| `users/{uid}` | `AppUser` | `fullName`, `email`, `createdAt` |
+| `users/{uid}` | `AppUser` | `fullName`, `email`, `createdAt`, `updatedAt` |
 
 Each model has a `fromMap` that never crashes on missing or wrongly typed
 fields (it falls back to safe defaults or skips the bad entry) and a `toMap`
@@ -167,10 +168,11 @@ read everything without signing in.
 
 | Provider | Holds | Used by |
 | --- | --- | --- |
-| `AuthProvider` | signed-in admin, sign in / sign up / sign out | Home (admin icon), S5, S6, S7, S8, S9, `AdminGate` |
+| `AuthProvider` | signed-in admin, sign in / sign up / sign out | Home (admin icon), S5, S6, S7, S8, S9, S10, S11, `AdminGate` |
+| `ProfileProvider` | the signed-in admin's `users/{uid}` profile, update name | S11 |
 | `TimetableProvider` | all timetable days, save / delete | S1, S2, S7, S9 |
 | `AnnouncementProvider` | all announcements, filter, hidden IDs, create / update / delete | S1, S3, S3.1, S4, S7, S8 |
-| `JumuahProvider` | this week's Jumu'ah details | S1, S4 |
+| `JumuahProvider` | this week's Jumu'ah details, save | S1, S4, S7, S10 |
 
 Providers subscribe to Firestore streams, so a change made on one screen
 appears on every other screen without a refresh. Each exposes a
@@ -190,9 +192,11 @@ on S2, the dashboard section toggle).
 | S4 Jumu'ah | Jumu'ah, announcements (Jumu'ah category) | hidden IDs (Shared Preferences) |
 | S5 Admin sign in | – | Firebase Auth session |
 | S6 Create account | – | Firebase Auth account, `users/{uid}` |
-| S7 Admin dashboard | own announcements, timetable | deletes announcements and days, sample data, sign out |
+| S7 Admin dashboard | own announcements, timetable, Jumu'ah | deletes announcements and days, sample data, sign out |
 | S8 Announcement form | announcement being edited | creates / updates `announcements` |
 | S9 Timetable form | day being edited, existing dates | creates / updates / moves `timetable` days |
+| S10 Jumu'ah form | Jumu'ah details being edited | creates / updates `masjid/jumuah` (with `updatedBy` user ID) |
+| S11 Profile | `users/{uid}` | updates `users/{uid}` and the Firebase Auth display name |
 
 ### Settings saved with Shared Preferences
 
