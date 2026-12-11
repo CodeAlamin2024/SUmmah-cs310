@@ -233,6 +233,19 @@ void main() {
     await tester.tap(find.text('Events').last);
     await tester.pumpAndSettle();
 
+    final eventPicker = find.text('Choose date and time');
+    await tester.ensureVisible(eventPicker);
+    await tester.tap(eventPicker);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byType(TextFormField).at(2),
+      'Masjid study room',
+    );
+
     final publishButton = find.widgetWithText(FilledButton, 'Publish');
     await tester.ensureVisible(publishButton);
     await tester.tap(publishButton);
