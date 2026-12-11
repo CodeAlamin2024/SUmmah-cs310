@@ -170,6 +170,16 @@ class FakeAuthService implements AuthService {
     _current = null;
     _changes.add(null);
   }
+
+  final List<String> passwordResets = [];
+
+  @override
+  Future<void> sendPasswordReset(String email) async {
+    if (email.trim().isEmpty) {
+      throw ServiceException(FirebaseAuthService.messageFor('missing-email'));
+    }
+    passwordResets.add(email.trim());
+  }
 }
 
 /// Shared behaviour for the fake data services: a stream that sends the
