@@ -61,7 +61,10 @@ class SummahApp extends StatelessWidget {
           update: (_, auth, profile) => profile!..watchUser(auth.user?.uid),
         ),
         ChangeNotifierProvider(
-          create: (_) => TimetableProvider(services.timetable),
+          create: (_) => TimetableProvider(
+            services.timetable,
+            prayerTimes: services.prayerTimes,
+          ),
         ),
         ChangeNotifierProvider(
           create: (_) => AnnouncementProvider(
