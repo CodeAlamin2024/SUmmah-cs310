@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import 'firebase_options.dart';
 import 'models/announcement.dart';
+import 'models/jumuah_info.dart';
 import 'models/prayer_schedule.dart';
 import 'providers/announcement_provider.dart';
 import 'providers/auth_provider.dart';
@@ -15,6 +16,7 @@ import 'screens/admin_sign_in_screen.dart';
 import 'screens/announcement_detail_screen.dart';
 import 'screens/announcement_form_screen.dart';
 import 'screens/create_account_screen.dart';
+import 'screens/jumuah_form_screen.dart';
 import 'screens/main_shell.dart';
 import 'screens/setup_error_screen.dart';
 import 'screens/timetable_form_screen.dart';
@@ -97,6 +99,14 @@ class SummahApp extends StatelessWidget {
               settings: settings,
               builder: (_) =>
                   AdminGate(child: TimetableFormScreen(schedule: existing)),
+            );
+          }
+          if (settings.name == AppRoutes.jumuahForm) {
+            final existing = settings.arguments as JumuahInfo?;
+            return MaterialPageRoute<bool>(
+              settings: settings,
+              builder: (_) =>
+                  AdminGate(child: JumuahFormScreen(initialInfo: existing)),
             );
           }
           return null;
