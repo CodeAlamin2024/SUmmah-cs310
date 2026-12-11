@@ -27,6 +27,8 @@ abstract class AuthService {
   });
 
   Future<void> signOut();
+
+  Future<void> sendPasswordReset(String email);
 }
 
 /// [AuthService] backed by Firebase Authentication (email and password).
@@ -100,6 +102,11 @@ class FirebaseAuthService implements AuthService {
   @override
   Future<void> signOut() => _guard(_auth.signOut);
 
+  @override
+  Future<void> sendPasswordReset(String email) {
+    return _guard(() => _auth.sendPasswordResetEmail(email: email.trim()));
+  }
+
   static AppUser? _toAppUser(User? user) {
     if (user == null) return null;
     return AppUser(
@@ -135,6 +142,8 @@ class FirebaseAuthService implements AuthService {
     switch (code) {
       case 'invalid-email':
         return 'That email address is not valid.';
+      case 'missing-email':
+        return 'Enter your email address first.';
       case 'user-disabled':
         return 'This account has been disabled. Contact the masjid committee.';
       case 'user-not-found':
