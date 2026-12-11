@@ -14,4 +14,5 @@ class AppRoutes {
   static const String announcementForm = '/admin/announcement-form'; // S8
   static const String timetableForm = '/admin/timetable-form'; // S9
   static const String adminDashboard = '/admin/dashboard'; // S7
+  static const String jumuahForm = '/admin/jumuah-form'; // S10
 }
