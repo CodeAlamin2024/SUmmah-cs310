@@ -150,6 +150,26 @@ class _TimetableScreenState extends State<TimetableScreen> {
                       actionLabel: 'Choose another date',
                       onAction: () => _pickDate(selected, today),
                     ),
+                  if (loaded && timetable.adhanError != null) ...[
+                    const Gap(AppSpacing.md),
+                    _InfoBanner(
+                      icon: Icons.cloud_off_outlined,
+                      title: 'Adhan times could not be updated',
+                      subtitle: timetable.adhanError!,
+                      action: TextButton(
+                        onPressed: timetable.retryAdhan,
+                        child: const Text('Try again'),
+                      ),
+                    ),
+                  ] else if (day != null && timetable.usesApiAdhan(selected)) ...[
+                    const Gap(AppSpacing.md),
+                    const Text(
+                      'Adhan times: Diyanet calculation from the AlAdhan '
+                      'prayer-times API. Iqamah times are set by the masjid.',
+                      style: AppTextStyles.caption,
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
                 ],
               ),
             );
