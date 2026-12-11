@@ -10,8 +10,10 @@ timetable.
 
 ## Project status
 
-**Step 3 – Data integration and core functionality (complete).** All data
-comes from **Cloud Firestore**, admins sign in with **Firebase
+**Step 3 – Data integration and core functionality (complete).** The app
+uses two data sources: **Cloud Firestore** for everything the masjid
+manages, and the **AlAdhan REST API** (Diyanet calculation method) for daily
+adhan times. Admins sign in with **Firebase
 Authentication** (email and password), shared state is managed with
 **Provider**, and the selected announcement filter and hidden announcements
 are saved with **Shared Preferences**. Admins can edit this week's Jumu'ah
@@ -45,7 +47,7 @@ Omer Faruk Eliuz (32592) was a member until Step 2.2.
 | 2.2 | Mustafa EsadHasozhan | S4 Jumu'ah, S5 Admin sign in, S6 Create account |
 | 2.2 | Omer Faruk Eliuz | S7 Admin dashboard, S8 Announcement form, S9 Timetable form |
 | 3 | Alamin Bawa Idris | Firebase integration, models, services, providers, authentication, CRUD, Shared Preferences |
-| 3 | Mustafa EsadHasozhan | Jumu'ah form (S10): admins edit `masjid/jumuah` through `JumuahProvider`; admin profile (S11): `ProfileService` + `ProfileProvider` reading and saving `users/{uid}`; tests for both |
+| 3 | Mustafa EsadHasozhan | Jumu'ah form (S10): admins edit `masjid/jumuah` through `JumuahProvider`; admin profile (S11): `ProfileService` + `ProfileProvider` reading and saving `users/{uid}`; AlAdhan REST API for adhan times merged in `TimetableProvider`; tests for all |
 
 Planning notes from Step 2.1 are in [`docs/step2/`](docs/step2/).
 
@@ -145,6 +147,29 @@ and call provider methods, which call the services. Every service is an
 abstract class with a Firebase implementation, created in
 `services/app_services.dart`; the tests pass in-memory fakes instead.
 
+### Data source: AlAdhan REST API (adhan times)
+
+`AladhanPrayerTimesApi` (`lib/services/prayer_times_api.dart`) calls
+`GET https://api.aladhan.com/v1/calendar/{year}/{month}` with the Sabancı
+University coordinates, `method=13` (Diyanet İşleri Başkanlığı) and
+`timezonestring=Europe/Istanbul`, using the `http` package. It checks the
+status code, times out after 10 seconds and turns network, status and
+parsing failures into readable messages. Each day is parsed into an
+`AdhanTimes` model (`fromJson` / `toJson`). No API key is needed.
+
+`TimetableProvider` loads a month the first time a screen asks for one of
+its days and merges the two sources:
+
+| Firestore day | API day | What S1 and S2 show |
+| --- | --- | --- |
+| yes | yes | adhan from the API, iqamah from the masjid |
+| yes | no (offline) | the masjid's timetable as published |
+| no | yes | adhan from the API, estimated iqamah, with a note |
+| no | no | the empty state |
+
+When the API fails, S2 shows "Adhan times could not be updated" with
+**Try again**; the rest of the app keeps working from Firestore.
+
 ### Data source: Cloud Firestore
 
 | Collection / document | Model | Fields |
@@ -170,7 +195,7 @@ read everything without signing in.
 | --- | --- | --- |
 | `AuthProvider` | signed-in admin, sign in / sign up / sign out | Home (admin icon), S5, S6, S7, S8, S9, S10, S11, `AdminGate` |
 | `ProfileProvider` | the signed-in admin's `users/{uid}` profile, update name | S11 |
-| `TimetableProvider` | all timetable days, save / delete | S1, S2, S7, S9 |
+| `TimetableProvider` | all timetable days merged with API adhan times, save / delete | S1, S2, S7, S9 |
 | `AnnouncementProvider` | all announcements, filter, hidden IDs, create / update / delete | S1, S3, S3.1, S4, S7, S8 |
 | `JumuahProvider` | this week's Jumu'ah details, save | S1, S4, S7, S10 |
 
