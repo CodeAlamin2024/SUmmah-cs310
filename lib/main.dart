@@ -19,6 +19,7 @@ import 'screens/announcement_form_screen.dart';
 import 'screens/create_account_screen.dart';
 import 'screens/jumuah_form_screen.dart';
 import 'screens/main_shell.dart';
+import 'screens/profile_screen.dart';
 import 'screens/setup_error_screen.dart';
 import 'screens/timetable_form_screen.dart';
 import 'services/app_services.dart';
@@ -86,6 +87,7 @@ class SummahApp extends StatelessWidget {
           // S7 is protected: signed-out users see the sign-in screen instead.
           AppRoutes.adminDashboard: (_) =>
               const AdminGate(child: AdminDashboardScreen()),
+          AppRoutes.profile: (_) => const AdminGate(child: ProfileScreen()),
         },
         // S8 and S9 take an optional item to edit, so they are built here.
         onGenerateRoute: (settings) {
