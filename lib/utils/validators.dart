@@ -12,6 +12,8 @@ class Validators {
   static const int maxAnnouncementTitleLength = 80;
   static const int minAnnouncementDescriptionLength = 20;
   static const int maxTimetableNotesLength = 140;
+  static const int maxJumuahTextLength = 200;
+  static const int maxJumuahNoticeLength = 120;
 
   static String? fullName(String? value) {
     if (value == null || value.trim().length < 2) {
@@ -92,6 +94,38 @@ class Validators {
   static String? timetableNotes(String? value) {
     if (value != null && value.trim().length > maxTimetableNotesLength) {
       return 'Use at most $maxTimetableNotesLength characters';
+    }
+    return null;
+  }
+
+  /// S10 – Jumu'ah location name: required, up to 80 characters.
+  static String? jumuahLocationName(String? value) {
+    final text = value?.trim() ?? '';
+    if (text.isEmpty) {
+      return 'Enter the location';
+    }
+    if (text.length > maxAnnouncementTitleLength) {
+      return 'Use at most $maxAnnouncementTitleLength characters';
+    }
+    return null;
+  }
+
+  /// S10 – Jumu'ah location and khutbah notes: required, up to 200 characters.
+  static String? jumuahNote(String? value) {
+    final text = value?.trim() ?? '';
+    if (text.isEmpty) {
+      return 'Enter a short note';
+    }
+    if (text.length > maxJumuahTextLength) {
+      return 'Use at most $maxJumuahTextLength characters';
+    }
+    return null;
+  }
+
+  /// S10 – One congregation notice: optional, up to 120 characters.
+  static String? jumuahNotice(String? value) {
+    if (value != null && value.trim().length > maxJumuahNoticeLength) {
+      return 'Use at most $maxJumuahNoticeLength characters';
     }
     return null;
   }
