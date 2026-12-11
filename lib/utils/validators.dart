@@ -129,4 +129,15 @@ class Validators {
     }
     return null;
   }
+
+  static String? eventLocation(String? value) {
+    final text = value?.trim() ?? '';
+    if (text.isEmpty) {
+      return 'Enter the event location';
+    }
+    if (text.length > maxAnnouncementTitleLength) {
+      return 'Use at most $maxAnnouncementTitleLength characters';
+    }
+    return null;
+  }
 }

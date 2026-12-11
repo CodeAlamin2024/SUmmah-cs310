@@ -3,9 +3,12 @@ import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
 import '../services/service_exception.dart';
+import '../utils/app_colors.dart';
 import '../utils/app_routes.dart';
 import '../utils/app_spacing.dart';
+import '../utils/app_text_styles.dart';
 import '../utils/validators.dart';
+import '../widgets/app_dialog.dart';
 import '../widgets/app_text_field.dart';
 import '../widgets/auth_widgets.dart';
 import '../widgets/data_state.dart';
@@ -37,6 +40,8 @@ class _AdminSignInScreenState extends State<AdminSignInScreen> {
 
   /// The reason the last sign-in failed, e.g. "Incorrect email or password."
   String? _error;
+
+  bool _sendingReset = false;
 
   @override
   void dispose() {
@@ -72,6 +77,65 @@ class _AdminSignInScreenState extends State<AdminSignInScreen> {
       setState(() => _error = error.message);
     } finally {
       if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  Future<void> _forgotPassword() async {
+    if (_sendingReset) return;
+    FocusScope.of(context).unfocus();
+
+    final email = _emailController.text.trim();
+    if (Validators.email(email) != null) {
+      setState(
+        () => _error = 'Enter your email address above, then tap '
+            '"Forgot password?" again.',
+      );
+      return;
+    }
+
+    final confirmed = await AppDialog.show<bool>(
+      context,
+      title: 'Reset your password?',
+      message: 'We will email a link to $email so you can choose a new '
+          'password.',
+      actions: (dialogContext) => [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          style: TextButton.styleFrom(
+            foregroundColor: AppColors.primary,
+            textStyle: AppTextStyles.link,
+          ),
+          child: const Text('Send link'),
+        ),
+      ],
+    );
+    if (!mounted || confirmed != true) return;
+
+    final auth = context.read<AuthProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() {
+      _sendingReset = true;
+      _error = null;
+    });
+    try {
+      await auth.sendPasswordReset(email);
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            'If an account exists for $email, a reset link is on its way.',
+          ),
+        ),
+      );
+    } on ServiceException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } finally {
+      if (mounted) setState(() => _sendingReset = false);
     }
   }
 
@@ -128,7 +192,22 @@ class _AdminSignInScreenState extends State<AdminSignInScreen> {
                   validator: Validators.requiredPassword,
                   onFieldSubmitted: (_) => _submit(),
                 ),
-                const Gap(AppSpacing.xl),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: _submitting || _sendingReset
+                        ? null
+                        : _forgotPassword,
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.primary,
+                      textStyle: AppTextStyles.link,
+                    ),
+                    child: Text(
+                      _sendingReset ? 'Sending link…' : 'Forgot password?',
+                    ),
+                  ),
+                ),
+                const Gap(AppSpacing.md),
                 PrimaryButton(
                   label: _submitting ? 'Signing in…' : 'Sign in',
                   onPressed: _submitting ? null : _submit,

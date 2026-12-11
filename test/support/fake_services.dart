@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:summah/models/adhan_times.dart';
 import 'package:summah/models/announcement.dart';
 import 'package:summah/models/app_user.dart';
 import 'package:summah/models/jumuah_info.dart';
@@ -10,6 +11,7 @@ import 'package:summah/services/announcement_service.dart';
 import 'package:summah/services/app_services.dart';
 import 'package:summah/services/auth_service.dart';
 import 'package:summah/services/masjid_service.dart';
+import 'package:summah/services/prayer_times_api.dart';
 import 'package:summah/services/preferences_service.dart';
 import 'package:summah/services/profile_service.dart';
 import 'package:summah/services/prayer_service.dart';
@@ -38,12 +40,14 @@ class TestServices {
     FakeMasjidService? masjid,
     InMemoryPreferences? preferences,
     FakeProfileService? profile,
+    FakePrayerTimesApi? prayerTimes,
   }) : auth = auth ?? FakeAuthService(),
        announcements = announcements ?? FakeAnnouncementService(),
        timetable = timetable ?? FakeTimetableService(),
        masjid = masjid ?? FakeMasjidService(),
        preferences = preferences ?? InMemoryPreferences(),
-       profile = profile ?? FakeProfileService() {
+       profile = profile ?? FakeProfileService(),
+       prayerTimes = prayerTimes ?? FakePrayerTimesApi() {
     this.profile.auth = this.auth;
   }
 
@@ -53,6 +57,7 @@ class TestServices {
   final FakeMasjidService masjid;
   final InMemoryPreferences preferences;
   final FakeProfileService profile;
+  final FakePrayerTimesApi prayerTimes;
 
   AppServices get app => AppServices(
     auth: auth,
@@ -61,6 +66,7 @@ class TestServices {
     masjid: masjid,
     preferences: preferences,
     profile: profile,
+    prayerTimes: prayerTimes,
   );
 
   /// Services filled from `assets/seed/sample_data.json` by the real
@@ -163,6 +169,16 @@ class FakeAuthService implements AuthService {
   Future<void> signOut() async {
     _current = null;
     _changes.add(null);
+  }
+
+  final List<String> passwordResets = [];
+
+  @override
+  Future<void> sendPasswordReset(String email) async {
+    if (email.trim().isEmpty) {
+      throw ServiceException(FirebaseAuthService.messageFor('missing-email'));
+    }
+    passwordResets.add(email.trim());
   }
 }
 
@@ -317,5 +333,23 @@ class FakeProfileService implements ProfileService {
     if (signedIn != null && signedIn.uid == profile.uid) {
       auth!.signInAs(profile);
     }
+  }
+}
+
+class FakePrayerTimesApi implements PrayerTimesApi {
+  final Map<String, List<AdhanTimes>> months = {};
+  final List<String> requests = [];
+  Object? error;
+
+  void addDay(AdhanTimes day) {
+    months.putIfAbsent('${day.date.year}-${day.date.month}', () => []).add(day);
+  }
+
+  @override
+  Future<List<AdhanTimes>> fetchMonth(int year, int month) async {
+    requests.add('$year-$month');
+    final failure = error;
+    if (failure != null) throw failure;
+    return months['$year-$month'] ?? const [];
   }
 }
