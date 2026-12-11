@@ -47,7 +47,7 @@ Omer Faruk Eliuz (32592) was a member until Step 2.2.
 | 2.2 | Mustafa EsadHasozhan | S4 Jumu'ah, S5 Admin sign in, S6 Create account |
 | 2.2 | Omer Faruk Eliuz | S7 Admin dashboard, S8 Announcement form, S9 Timetable form |
 | 3 | Alamin Bawa Idris | Firebase integration, models, services, providers, authentication, CRUD, Shared Preferences |
-| 3 | Mustafa EsadHasozhan | Jumu'ah form (S10): admins edit `masjid/jumuah` through `JumuahProvider`; admin profile (S11): `ProfileService` + `ProfileProvider` reading and saving `users/{uid}`; AlAdhan REST API for adhan times merged in `TimetableProvider`; password reset email on S5; tests for all |
+| 3 | Mustafa EsadHasozhan | Jumu'ah form (S10): admins edit `masjid/jumuah` through `JumuahProvider`; admin profile (S11): `ProfileService` + `ProfileProvider` reading and saving `users/{uid}`; AlAdhan REST API for adhan times merged in `TimetableProvider`; password reset email on S5; event date, time and location on S8 for Events; tests for all |
 
 Planning notes from Step 2.1 are in [`docs/step2/`](docs/step2/).
 
@@ -174,7 +174,7 @@ When the API fails, S2 shows "Adhan times could not be updated" with
 
 | Collection / document | Model | Fields |
 | --- | --- | --- |
-| `announcements/{id}` | `Announcement` | `title`, `description`, `category` (general · jumuah · events · important), `publishedAt` (timestamp), `imageUrl`?, `eventTime`?, `location`?, `authorId` (Firebase Auth user ID), `authorName`, `createdAt`, `updatedAt` |
+| `announcements/{id}` | `Announcement` | `title`, `description`, `category` (general · jumuah · events · important), `publishedAt` (timestamp), `imageUrl`?, `eventTime`?, `location`?, `eventAt`? (timestamp, Events only), `authorId` (Firebase Auth user ID), `authorName`, `createdAt`, `updatedAt` |
 | `timetable/{yyyy-MM-dd}` | `DaySchedule` + `PrayerSchedule` | `date`, `prayers` (list of `{prayer, adhan "HH:mm", iqamah "HH:mm"}`), `notes`?, `updatedBy` (user ID), `updatedAt` |
 | `masjid/jumuah` | `JumuahInfo` | `khutbahTime`, `salahTime`, `locationName`, `locationNote`, `khutbahNote`, `notices` (list), `updatedBy` |
 | `users/{uid}` | `AppUser` | `fullName`, `email`, `createdAt`, `updatedAt` |
@@ -218,7 +218,7 @@ on S2, the dashboard section toggle).
 | S5 Admin sign in | – | Firebase Auth session, password reset email |
 | S6 Create account | – | Firebase Auth account, `users/{uid}` |
 | S7 Admin dashboard | own announcements, timetable, Jumu'ah | deletes announcements and days, sample data, sign out |
-| S8 Announcement form | announcement being edited | creates / updates `announcements` |
+| S8 Announcement form | announcement being edited | creates / updates `announcements`, with event date, time and location for Events |
 | S9 Timetable form | day being edited, existing dates | creates / updates / moves `timetable` days |
 | S10 Jumu'ah form | Jumu'ah details being edited | creates / updates `masjid/jumuah` (with `updatedBy` user ID) |
 | S11 Profile | `users/{uid}` | updates `users/{uid}` and the Firebase Auth display name |
