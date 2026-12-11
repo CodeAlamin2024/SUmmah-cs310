@@ -45,6 +45,7 @@ class Announcement {
     this.imageUrl,
     this.eventTime,
     this.location,
+    this.eventAt,
     this.authorId,
     this.authorName,
   });
@@ -67,6 +68,7 @@ class Announcement {
       imageUrl: ModelParsing.optionalString(data['imageUrl']),
       eventTime: ModelParsing.optionalString(data['eventTime']),
       location: ModelParsing.optionalString(data['location']),
+      eventAt: ModelParsing.date(data['eventAt']),
       authorId: ModelParsing.optionalString(data['authorId']),
       authorName: ModelParsing.optionalString(data['authorName']),
     );
@@ -85,6 +87,7 @@ class Announcement {
   /// Optional event details, shown on the detail screen.
   final String? eventTime;
   final String? location;
+  final DateTime? eventAt;
 
   /// The admin who published it (Firebase Auth user ID) and their name.
   /// Only that admin can edit or delete it.
@@ -104,6 +107,7 @@ class Announcement {
       'imageUrl': imageUrl,
       'eventTime': eventTime,
       'location': location,
+      'eventAt': eventAt == null ? null : Timestamp.fromDate(eventAt!),
       'authorId': authorId,
       'authorName': authorName,
     };
@@ -127,8 +131,29 @@ class Announcement {
       imageUrl: imageUrl,
       eventTime: eventTime,
       location: location,
+      eventAt: eventAt,
       authorId: authorId ?? this.authorId,
       authorName: authorName ?? this.authorName,
+    );
+  }
+
+  Announcement withEventDetails({
+    required String? eventTime,
+    required String? location,
+    required DateTime? eventAt,
+  }) {
+    return Announcement(
+      id: id,
+      title: title,
+      description: description,
+      category: category,
+      publishedAt: publishedAt,
+      imageUrl: imageUrl,
+      eventTime: eventTime,
+      location: location,
+      eventAt: eventAt,
+      authorId: authorId,
+      authorName: authorName,
     );
   }
 }
