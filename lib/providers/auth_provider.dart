@@ -55,6 +55,9 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> sendPasswordReset(String email) =>
+      _service.sendPasswordReset(email);
+
   Future<void> signOut() async {
     await _service.signOut();
     _user = null;
