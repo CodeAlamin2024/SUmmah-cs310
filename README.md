@@ -47,7 +47,7 @@ Omer Faruk Eliuz (32592) was a member until Step 2.2.
 | 2.2 | Mustafa EsadHasozhan | S4 Jumu'ah, S5 Admin sign in, S6 Create account |
 | 2.2 | Omer Faruk Eliuz | S7 Admin dashboard, S8 Announcement form, S9 Timetable form |
 | 3 | Alamin Bawa Idris | Firebase integration, models, services, providers, authentication, CRUD, Shared Preferences |
-| 3 | Mustafa EsadHasozhan | Jumu'ah form (S10): admins edit `masjid/jumuah` through `JumuahProvider`; admin profile (S11): `ProfileService` + `ProfileProvider` reading and saving `users/{uid}`; AlAdhan REST API for adhan times merged in `TimetableProvider`; password reset email on S5; event date, time and location on S8 for Events; Turkish and English khutbah links on S10 and S4; tests for all |
+| 3 | Mustafa EsadHasozhan | Jumu'ah form (S10): admins edit `masjid/jumuah` through `JumuahProvider`; admin profile (S11): `ProfileService` + `ProfileProvider` reading and saving `users/{uid}`; AlAdhan REST API for adhan times merged in `TimetableProvider`; password reset email on S5; event date, time and location on S8 for Events; Turkish and English khutbah links on S10 and S4; Hidden announcements screen to show hidden announcements again; tests for all |
 
 Planning notes from Step 2.1 are in [`docs/step2/`](docs/step2/).
 
@@ -214,6 +214,7 @@ on S2, the dashboard section toggle).
 | S2 Prayer timetable | timetable | – |
 | S3 Announcements | announcements | filter + hidden IDs (Shared Preferences) |
 | S3.1 Announcement detail | announcements | hidden IDs (Shared Preferences) |
+| Hidden announcements | announcements hidden on this device | hidden IDs (Shared Preferences): show one or all again |
 | S4 Jumu'ah | Jumu'ah, announcements (Jumu'ah category) | hidden IDs (Shared Preferences) |
 | S5 Admin sign in | – | Firebase Auth session, password reset email |
 | S6 Create account | – | Firebase Auth account, `users/{uid}` |
