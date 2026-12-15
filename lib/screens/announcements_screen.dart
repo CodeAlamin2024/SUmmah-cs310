@@ -38,7 +38,26 @@ class AnnouncementsScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('Announcements', style: AppTextStyles.h1),
+            Row(
+              children: [
+                const Expanded(
+                  child: Text('Announcements', style: AppTextStyles.h1),
+                ),
+                if (provider.hiddenAnnouncements.isNotEmpty)
+                  TextButton.icon(
+                    onPressed: () => Navigator.of(
+                      context,
+                    ).pushNamed(AppRoutes.hiddenAnnouncements),
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.primary,
+                    ),
+                    icon: const Icon(Icons.visibility_off_outlined, size: 18),
+                    label: Text(
+                      'Hidden (${provider.hiddenAnnouncements.length})',
+                    ),
+                  ),
+              ],
+            ),
             const Gap(AppSpacing.xs),
             const Text(
               'News and events from the masjid',

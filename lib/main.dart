@@ -17,6 +17,7 @@ import 'screens/admin_sign_in_screen.dart';
 import 'screens/announcement_detail_screen.dart';
 import 'screens/announcement_form_screen.dart';
 import 'screens/create_account_screen.dart';
+import 'screens/hidden_announcements_screen.dart';
 import 'screens/jumuah_form_screen.dart';
 import 'screens/main_shell.dart';
 import 'screens/profile_screen.dart';
@@ -85,6 +86,8 @@ class SummahApp extends StatelessWidget {
             AppRoutes.shell: (_) => const MainShell(), // S1–S4 tabs
           AppRoutes.announcementDetail: (_) =>
               const AnnouncementDetailScreen(), // S3.1
+          AppRoutes.hiddenAnnouncements: (_) =>
+              const HiddenAnnouncementsScreen(),
           AppRoutes.adminSignIn: (_) => const AdminSignInScreen(), // S5
           AppRoutes.createAccount: (_) => const CreateAccountScreen(), // S6
           // S7 is protected: signed-out users see the sign-in screen instead.
