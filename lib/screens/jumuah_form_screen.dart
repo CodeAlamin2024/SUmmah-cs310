@@ -33,6 +33,8 @@ class _JumuahFormScreenState extends State<JumuahFormScreen> {
   late final TextEditingController _locationNameController;
   late final TextEditingController _locationNoteController;
   late final TextEditingController _khutbahNoteController;
+  late final TextEditingController _khutbahTrController;
+  late final TextEditingController _khutbahEnController;
   final List<TextEditingController> _noticeControllers = [];
 
   late TimeOfDay _khutbahTime;
@@ -58,6 +60,10 @@ class _JumuahFormScreenState extends State<JumuahFormScreen> {
         TextEditingController(text: initial?.locationNote ?? '');
     _khutbahNoteController =
         TextEditingController(text: initial?.khutbahNote ?? '');
+    _khutbahTrController =
+        TextEditingController(text: initial?.khutbahUrlTr ?? '');
+    _khutbahEnController =
+        TextEditingController(text: initial?.khutbahUrlEn ?? '');
     for (final notice in initial?.notices ?? const <String>[]) {
       _noticeControllers.add(TextEditingController(text: notice));
     }
@@ -69,6 +75,8 @@ class _JumuahFormScreenState extends State<JumuahFormScreen> {
     _locationNameController.dispose();
     _locationNoteController.dispose();
     _khutbahNoteController.dispose();
+    _khutbahTrController.dispose();
+    _khutbahEnController.dispose();
     for (final controller in _noticeControllers) {
       controller.dispose();
     }
@@ -101,6 +109,8 @@ class _JumuahFormScreenState extends State<JumuahFormScreen> {
     _locationNameController.text.trim(),
     _locationNoteController.text.trim(),
     _khutbahNoteController.text.trim(),
+    _khutbahTrController.text.trim(),
+    _khutbahEnController.text.trim(),
     ..._notices,
   ].join('\n');
 
@@ -171,6 +181,11 @@ class _JumuahFormScreenState extends State<JumuahFormScreen> {
     Navigator.of(context).pop();
   }
 
+  static String? _optional(TextEditingController controller) {
+    final text = controller.text.trim();
+    return text.isEmpty ? null : text;
+  }
+
   Future<void> _submit() async {
     if (_saving) return;
     FocusScope.of(context).unfocus();
@@ -220,6 +235,8 @@ class _JumuahFormScreenState extends State<JumuahFormScreen> {
       locationNote: _locationNoteController.text.trim(),
       khutbahNote: _khutbahNoteController.text.trim(),
       notices: _notices,
+      khutbahUrlTr: _optional(_khutbahTrController),
+      khutbahUrlEn: _optional(_khutbahEnController),
       updatedBy: admin?.uid,
     );
 
@@ -319,6 +336,36 @@ class _JumuahFormScreenState extends State<JumuahFormScreen> {
                   validator: Validators.jumuahNote,
                   decoration: const InputDecoration(
                     hintText: 'Language, topic or speaker',
+                  ),
+                ),
+                const Gap(AppSpacing.lg),
+                const Text(
+                  'Turkish khutbah link (optional)',
+                  style: AppTextStyles.label,
+                ),
+                const Gap(AppSpacing.xs + 2),
+                TextFormField(
+                  controller: _khutbahTrController,
+                  keyboardType: TextInputType.url,
+                  style: AppTextStyles.body,
+                  validator: Validators.optionalLink,
+                  decoration: const InputDecoration(
+                    hintText: 'https://dinhizmetleri.diyanet.gov.tr/…',
+                  ),
+                ),
+                const Gap(AppSpacing.lg),
+                const Text(
+                  'English khutbah link (optional)',
+                  style: AppTextStyles.label,
+                ),
+                const Gap(AppSpacing.xs + 2),
+                TextFormField(
+                  controller: _khutbahEnController,
+                  keyboardType: TextInputType.url,
+                  style: AppTextStyles.body,
+                  validator: Validators.optionalLink,
+                  decoration: const InputDecoration(
+                    hintText: 'Link to the English translation',
                   ),
                 ),
                 const Gap(AppSpacing.xl),
