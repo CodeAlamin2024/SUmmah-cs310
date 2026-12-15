@@ -8,6 +8,7 @@ class AppRoutes {
 
   /// Announcement detail (S3.1). Pass the Announcement as `arguments`.
   static const String announcementDetail = '/announcement';
+  static const String hiddenAnnouncements = '/announcements/hidden';
 
   static const String adminSignIn = '/admin/sign-in'; // S5
   static const String createAccount = '/admin/create-account'; // S6
