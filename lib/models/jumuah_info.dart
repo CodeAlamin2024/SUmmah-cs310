@@ -13,6 +13,8 @@ class JumuahInfo {
     required this.locationNote,
     required this.khutbahNote,
     this.notices = const [],
+    this.khutbahUrlTr,
+    this.khutbahUrlEn,
     this.updatedBy,
   });
 
@@ -36,6 +38,8 @@ class JumuahInfo {
         fallback: 'To be announced.',
       ),
       notices: ModelParsing.stringList(data['notices']),
+      khutbahUrlTr: ModelParsing.optionalString(data['khutbahUrlTr']),
+      khutbahUrlEn: ModelParsing.optionalString(data['khutbahUrlEn']),
       updatedBy: ModelParsing.optionalString(data['updatedBy']),
     );
   }
@@ -49,6 +53,9 @@ class JumuahInfo {
   /// Short lines for the "Congregation notices" card.
   final List<String> notices;
 
+  final String? khutbahUrlTr;
+  final String? khutbahUrlEn;
+
   /// The admin who last saved it (Firebase Auth user ID).
   final String? updatedBy;
 
@@ -60,6 +67,8 @@ class JumuahInfo {
       'locationNote': locationNote,
       'khutbahNote': khutbahNote,
       'notices': notices,
+      'khutbahUrlTr': khutbahUrlTr,
+      'khutbahUrlEn': khutbahUrlEn,
       'updatedBy': updatedBy,
     };
   }
@@ -72,6 +81,8 @@ class JumuahInfo {
       locationNote: locationNote,
       khutbahNote: khutbahNote,
       notices: notices,
+      khutbahUrlTr: khutbahUrlTr,
+      khutbahUrlEn: khutbahUrlEn,
       updatedBy: updatedBy ?? this.updatedBy,
     );
   }
