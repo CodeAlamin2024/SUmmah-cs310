@@ -11,6 +11,7 @@ import 'package:summah/services/announcement_service.dart';
 import 'package:summah/services/app_services.dart';
 import 'package:summah/services/auth_service.dart';
 import 'package:summah/services/masjid_service.dart';
+import 'package:summah/services/link_service.dart';
 import 'package:summah/services/prayer_times_api.dart';
 import 'package:summah/services/preferences_service.dart';
 import 'package:summah/services/profile_service.dart';
@@ -41,13 +42,15 @@ class TestServices {
     InMemoryPreferences? preferences,
     FakeProfileService? profile,
     FakePrayerTimesApi? prayerTimes,
+    FakeLinkService? links,
   }) : auth = auth ?? FakeAuthService(),
        announcements = announcements ?? FakeAnnouncementService(),
        timetable = timetable ?? FakeTimetableService(),
        masjid = masjid ?? FakeMasjidService(),
        preferences = preferences ?? InMemoryPreferences(),
        profile = profile ?? FakeProfileService(),
-       prayerTimes = prayerTimes ?? FakePrayerTimesApi() {
+       prayerTimes = prayerTimes ?? FakePrayerTimesApi(),
+       links = links ?? FakeLinkService() {
     this.profile.auth = this.auth;
   }
 
@@ -58,6 +61,7 @@ class TestServices {
   final InMemoryPreferences preferences;
   final FakeProfileService profile;
   final FakePrayerTimesApi prayerTimes;
+  final FakeLinkService links;
 
   AppServices get app => AppServices(
     auth: auth,
@@ -67,6 +71,7 @@ class TestServices {
     preferences: preferences,
     profile: profile,
     prayerTimes: prayerTimes,
+    links: links,
   );
 
   /// Services filled from `assets/seed/sample_data.json` by the real
@@ -351,5 +356,16 @@ class FakePrayerTimesApi implements PrayerTimesApi {
     final failure = error;
     if (failure != null) throw failure;
     return months['$year-$month'] ?? const [];
+  }
+}
+
+class FakeLinkService implements LinkService {
+  final List<Uri> opened = [];
+  bool succeeds = true;
+
+  @override
+  Future<bool> open(Uri uri) async {
+    opened.add(uri);
+    return succeeds;
   }
 }
