@@ -63,6 +63,9 @@ class AnnouncementProvider extends ChangeNotifier {
 
   bool get hasHiddenAnnouncements => _hiddenIds.isNotEmpty;
 
+  List<Announcement> get hiddenAnnouncements =>
+      _all.where((a) => _hiddenIds.contains(a.id)).toList();
+
   bool isHidden(String id) => _hiddenIds.contains(id);
 
   Announcement? announcementById(String id) {
@@ -127,6 +130,13 @@ class AnnouncementProvider extends ChangeNotifier {
 
   void unhide(String id) {
     if (!_hiddenIds.remove(id)) return;
+    notifyListeners();
+    _saveHidden();
+  }
+
+  void unhideAll() {
+    if (_hiddenIds.isEmpty) return;
+    _hiddenIds.clear();
     notifyListeners();
     _saveHidden();
   }
