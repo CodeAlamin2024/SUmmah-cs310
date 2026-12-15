@@ -1,6 +1,7 @@
 import 'announcement_service.dart';
 import 'auth_service.dart';
 import 'masjid_service.dart';
+import 'link_service.dart';
 import 'prayer_times_api.dart';
 import 'preferences_service.dart';
 import 'profile_service.dart';
@@ -21,6 +22,7 @@ class AppServices {
     required this.preferences,
     required this.profile,
     required this.prayerTimes,
+    required this.links,
   });
 
   /// The real services: Firebase Authentication, Cloud Firestore and
@@ -34,6 +36,7 @@ class AppServices {
       preferences: SharedPreferencesService(),
       profile: FirestoreProfileService(),
       prayerTimes: AladhanPrayerTimesApi(),
+      links: UrlLauncherLinkService(),
     );
   }
 
@@ -44,6 +47,7 @@ class AppServices {
   final PreferencesService preferences;
   final ProfileService profile;
   final PrayerTimesApi prayerTimes;
+  final LinkService links;
 
   /// Loads the sample records through the services above.
   SeedService get seed => SeedService(

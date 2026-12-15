@@ -140,4 +140,15 @@ class Validators {
     }
     return null;
   }
+
+  static String? optionalLink(String? value) {
+    final text = value?.trim() ?? '';
+    if (text.isEmpty) return null;
+    final uri = Uri.tryParse(text);
+    final valid = uri != null &&
+        (uri.scheme == 'https' || uri.scheme == 'http') &&
+        uri.host.isNotEmpty;
+    if (!valid) return 'Enter a full link starting with https://';
+    return null;
+  }
 }

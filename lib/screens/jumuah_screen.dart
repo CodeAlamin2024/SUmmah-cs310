@@ -6,6 +6,7 @@ import '../models/jumuah_info.dart';
 import '../providers/announcement_provider.dart';
 import '../providers/jumuah_provider.dart';
 import '../providers/load_status.dart';
+import '../services/app_services.dart';
 import '../services/prayer_service.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
@@ -93,6 +94,8 @@ class JumuahScreen extends StatelessWidget {
                 title: 'Khutbah',
                 description: info.khutbahNote,
               ),
+              const Gap(AppSpacing.md),
+              _KhutbahLinks(info: info),
               if (info.notices.isNotEmpty) ...[
                 const Gap(AppSpacing.xl),
                 const SectionHeader(title: 'Congregation notices'),
@@ -108,6 +111,76 @@ class JumuahScreen extends StatelessWidget {
             ),
             const Gap(AppSpacing.sm),
             _FridayUpdates(onOpenUpdate: onOpenUpdate),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _KhutbahLinks extends StatelessWidget {
+  const _KhutbahLinks({required this.info});
+
+  final JumuahInfo info;
+
+  static final Uri diyanetArchive = Uri.parse(
+    'https://www.turkiye.gov.tr/diyanet-isleri-cuma-ve-bayram-hutbeleri',
+  );
+
+  Future<void> _open(BuildContext context, String link) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final links = context.read<AppServices>().links;
+    final uri = Uri.tryParse(link);
+    final opened = uri != null && await links.open(uri);
+    if (!opened) {
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Could not open the link.')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final turkish = info.khutbahUrlTr;
+    final english = info.khutbahUrlEn;
+    return Card(
+      margin: EdgeInsets.zero,
+      elevation: 0,
+      color: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        side: const BorderSide(color: AppColors.border),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text("Read this week's khutbah", style: AppTextStyles.title),
+            const Gap(AppSpacing.sm),
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.xs,
+              children: [
+                if (turkish != null)
+                  OutlinedButton.icon(
+                    onPressed: () => _open(context, turkish),
+                    icon: const Icon(Icons.description_outlined, size: 18),
+                    label: const Text('Turkish'),
+                  ),
+                if (english != null)
+                  OutlinedButton.icon(
+                    onPressed: () => _open(context, english),
+                    icon: const Icon(Icons.translate, size: 18),
+                    label: const Text('English'),
+                  ),
+                TextButton(
+                  onPressed: () => _open(context, diyanetArchive.toString()),
+                  child: const Text("All khutbahs (Diyanet)"),
+                ),
+              ],
+            ),
           ],
         ),
       ),
