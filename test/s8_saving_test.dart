@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:summah/main.dart';
 import 'package:summah/screens/announcement_form_screen.dart';
