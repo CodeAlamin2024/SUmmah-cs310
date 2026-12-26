@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:summah/models/adhan_times.dart';
 import 'package:summah/models/announcement.dart';
+import 'package:summah/models/announcement_draft.dart';
 import 'package:summah/models/app_user.dart';
 import 'package:summah/models/jumuah_info.dart';
 import 'package:summah/models/prayer_schedule.dart';
@@ -330,12 +331,25 @@ class InMemoryPreferences implements PreferencesService {
       hiddenIds = [...ids];
 
   DateTime? lastUpdated;
+  final Map<String, AnnouncementDraft> drafts = {};
 
   @override
   Future<DateTime?> loadLastUpdated() async => lastUpdated;
 
   @override
   Future<void> saveLastUpdated(DateTime time) async => lastUpdated = time;
+
+  @override
+  Future<AnnouncementDraft?> loadDraft(String uid) async => drafts[uid];
+
+  @override
+  Future<void> saveDraft(String uid, AnnouncementDraft draft) async {
+    if (draft.isEmpty) {
+      drafts.remove(uid);
+    } else {
+      drafts[uid] = draft;
+    }
+  }
 }
 
 class FakeProfileService implements ProfileService {

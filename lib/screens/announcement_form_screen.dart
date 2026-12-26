@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/announcement.dart';
+import '../models/announcement_draft.dart';
 import '../providers/announcement_provider.dart';
 import '../providers/auth_provider.dart';
 import '../services/service_exception.dart';
@@ -48,6 +49,7 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
   DateTime? _eventAt;
   String? _legacyEventTime;
   bool _showEventError = false;
+  bool _draftRestored = false;
 
   bool get _isEditing => widget.initialAnnouncement != null;
 
@@ -65,6 +67,54 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
     _locationController = TextEditingController(text: initial?.location ?? '');
     _eventAt = initial?.eventAt;
     _legacyEventTime = initial?.eventAt == null ? initial?.eventTime : null;
+    if (!_isEditing) _restoreDraft();
+  }
+
+  Future<void> _restoreDraft() async {
+    final uid = context.read<AuthProvider>().user?.uid;
+    if (uid == null) return;
+    final draft = await context.read<AnnouncementProvider>().loadDraft(uid);
+    if (!mounted) return;
+
+    if (draft != null && !_hasChanges) {
+      _titleController.text = draft.title;
+      _descriptionController.text = draft.description;
+      _locationController.text = draft.location;
+      setState(() {
+        _selectedCategory = draft.category;
+        _selectedDate = draft.publishDate;
+        _eventAt = draft.eventAt;
+        _draftRestored = true;
+      });
+    }
+    _titleController.addListener(_saveDraft);
+    _descriptionController.addListener(_saveDraft);
+    _locationController.addListener(_saveDraft);
+  }
+
+  void _saveDraft() {
+    final uid = context.read<AuthProvider>().user?.uid;
+    if (_isEditing || uid == null) return;
+    context.read<AnnouncementProvider>().saveDraft(
+      uid,
+      AnnouncementDraft(
+        title: _titleController.text,
+        description: _descriptionController.text,
+        category: _selectedCategory,
+        publishDate: _selectedDate,
+        eventAt: _eventAt,
+        location: _locationController.text,
+      ),
+    );
+  }
+
+  void _clearDraft() {
+    final uid = context.read<AuthProvider>().user?.uid;
+    if (_isEditing || uid == null) return;
+    context.read<AnnouncementProvider>().saveDraft(
+      uid,
+      const AnnouncementDraft(),
+    );
   }
 
   @override
@@ -128,6 +178,7 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
     );
 
     if (!mounted || discard != true) return;
+    _clearDraft();
     Navigator.of(context).pop();
   }
 
@@ -142,6 +193,7 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
     );
     if (!mounted || picked == null) return;
     setState(() => _selectedDate = picked);
+    _saveDraft();
   }
 
   static String _formatEvent(DateTime eventAt) =>
@@ -202,6 +254,7 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
       );
       _legacyEventTime = null;
     });
+    _saveDraft();
   }
 
   Future<void> _submit() async {
@@ -296,9 +349,11 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
         );
       }
       if (!mounted) return;
+      _clearDraft();
       navigator.pop(true);
     } on WriteQueuedException catch (error) {
       if (!mounted) return;
+      _clearDraft();
       navigator.pop();
       messenger.showSnackBar(SnackBar(content: Text(error.message)));
     } on ServiceException catch (error) {
@@ -340,6 +395,13 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (_draftRestored) ...[
+                  const Text(
+                    'Your unfinished announcement was restored.',
+                    style: AppTextStyles.caption,
+                  ),
+                  const Gap(AppSpacing.lg),
+                ],
                 const Text('Title', style: AppTextStyles.label),
                 const Gap(AppSpacing.xs + 2),
                 TextFormField(
@@ -371,6 +433,7 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
                 const Text('Category', style: AppTextStyles.label),
                 const Gap(AppSpacing.xs + 2),
                 DropdownButtonFormField<AnnouncementCategory>(
+                  key: ValueKey(_draftRestored),
                   initialValue: _selectedCategory,
                   isExpanded: true,
                   style: AppTextStyles.body,
@@ -388,8 +451,10 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
                   ],
                   validator: (value) =>
                       Validators.announcementCategory(value?.label),
-                  onChanged: (value) =>
-                      setState(() => _selectedCategory = value),
+                  onChanged: (value) {
+                    setState(() => _selectedCategory = value);
+                    _saveDraft();
+                  },
                 ),
                 if (_isEvent) ...[
                   const Gap(AppSpacing.lg),

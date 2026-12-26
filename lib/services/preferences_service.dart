@@ -1,4 +1,9 @@
+import 'dart:convert';
+
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../models/announcement_draft.dart';
+import '../models/model_parsing.dart';
 
 /// User settings kept on the device, restored when the app is reopened.
 abstract class PreferencesService {
@@ -15,6 +20,10 @@ abstract class PreferencesService {
   Future<DateTime?> loadLastUpdated();
 
   Future<void> saveLastUpdated(DateTime time);
+
+  Future<AnnouncementDraft?> loadDraft(String uid);
+
+  Future<void> saveDraft(String uid, AnnouncementDraft draft);
 }
 
 /// [PreferencesService] backed by Shared Preferences.
@@ -30,6 +39,8 @@ class SharedPreferencesService implements PreferencesService {
   static const String _filterKey = 'announcement_filter';
   static const String _hiddenKey = 'hidden_announcement_ids';
   static const String _lastUpdatedKey = 'last_updated';
+
+  static String draftKeyFor(String uid) => 'announcement_draft_$uid';
 
   @override
   Future<String?> loadAnnouncementFilter() async {
@@ -85,6 +96,36 @@ class SharedPreferencesService implements PreferencesService {
   Future<void> saveLastUpdated(DateTime time) async {
     try {
       await _preferences.setString(_lastUpdatedKey, time.toIso8601String());
+    } on Object {
+      return;
+    }
+  }
+
+  @override
+  Future<AnnouncementDraft?> loadDraft(String uid) async {
+    try {
+      final text = await _preferences.getString(draftKeyFor(uid));
+      if (text == null) return null;
+      final draft = AnnouncementDraft.fromJson(
+        ModelParsing.map(jsonDecode(text)),
+      );
+      return draft.isEmpty ? null : draft;
+    } on Object {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> saveDraft(String uid, AnnouncementDraft draft) async {
+    try {
+      if (draft.isEmpty) {
+        await _preferences.remove(draftKeyFor(uid));
+      } else {
+        await _preferences.setString(
+          draftKeyFor(uid),
+          jsonEncode(draft.toJson()),
+        );
+      }
     } on Object {
       return;
     }
