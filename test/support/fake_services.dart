@@ -220,6 +220,8 @@ class FakeAnnouncementService extends _FakeSource<List<Announcement>>
   final List<Announcement> items = [];
   int _nextId = 1;
 
+  Future<void>? createDelay;
+
   @override
   List<Announcement> get snapshot =>
       [...items]..sort((a, b) => b.publishedAt.compareTo(a.publishedAt));
@@ -229,6 +231,7 @@ class FakeAnnouncementService extends _FakeSource<List<Announcement>>
 
   @override
   Future<Announcement> create(Announcement announcement) async {
+    await createDelay;
     final saved = announcement.copyWith(id: 'a${_nextId++}');
     items.add(saved);
     emit();

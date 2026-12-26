@@ -96,6 +96,7 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
   }
 
   Future<void> _handleClose() async {
+    if (_saving) return;
     FocusScope.of(context).unfocus();
 
     if (!_hasChanges) {
@@ -294,6 +295,7 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
           ),
         );
       }
+      if (!mounted) return;
       navigator.pop(true);
     } on ServiceException catch (error) {
       if (!mounted) return;

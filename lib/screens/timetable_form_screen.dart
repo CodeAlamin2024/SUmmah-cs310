@@ -232,6 +232,7 @@ class _TimetableFormScreenState extends State<TimetableFormScreen> {
   }
 
   Future<void> _handleClose() async {
+    if (_saving) return;
     FocusScope.of(context).unfocus();
 
     if (!_hasChanges) {
@@ -361,6 +362,7 @@ class _TimetableFormScreenState extends State<TimetableFormScreen> {
     try {
       // If the date was changed, the old day is replaced by the new one.
       await provider.saveDay(result, replacing: widget.schedule?.date);
+      if (!mounted) return;
       navigator.pop(true);
     } on ServiceException catch (error) {
       if (!mounted) return;
