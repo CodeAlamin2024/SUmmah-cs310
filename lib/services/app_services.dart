@@ -1,3 +1,4 @@
+import 'adhan_cache_service.dart';
 import 'announcement_service.dart';
 import 'auth_service.dart';
 import 'masjid_service.dart';
@@ -22,6 +23,7 @@ class AppServices {
     required this.preferences,
     required this.profile,
     required this.prayerTimes,
+    required this.adhanCache,
     required this.links,
   });
 
@@ -36,6 +38,7 @@ class AppServices {
       preferences: SharedPreferencesService(),
       profile: FirestoreProfileService(),
       prayerTimes: AladhanPrayerTimesApi(),
+      adhanCache: SharedPreferencesAdhanCache(),
       links: UrlLauncherLinkService(),
     );
   }
@@ -47,6 +50,7 @@ class AppServices {
   final PreferencesService preferences;
   final ProfileService profile;
   final PrayerTimesApi prayerTimes;
+  final AdhanCacheService adhanCache;
   final LinkService links;
 
   /// Loads the sample records through the services above.

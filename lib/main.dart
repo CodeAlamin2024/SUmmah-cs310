@@ -65,6 +65,7 @@ class SummahApp extends StatelessWidget {
           create: (_) => TimetableProvider(
             services.timetable,
             prayerTimes: services.prayerTimes,
+            adhanCache: services.adhanCache,
           ),
         ),
         ChangeNotifierProvider(

@@ -7,6 +7,7 @@ import 'package:summah/models/announcement.dart';
 import 'package:summah/models/app_user.dart';
 import 'package:summah/models/jumuah_info.dart';
 import 'package:summah/models/prayer_schedule.dart';
+import 'package:summah/services/adhan_cache_service.dart';
 import 'package:summah/services/announcement_service.dart';
 import 'package:summah/services/app_services.dart';
 import 'package:summah/services/auth_service.dart';
@@ -42,6 +43,7 @@ class TestServices {
     InMemoryPreferences? preferences,
     FakeProfileService? profile,
     FakePrayerTimesApi? prayerTimes,
+    InMemoryAdhanCache? adhanCache,
     FakeLinkService? links,
   }) : auth = auth ?? FakeAuthService(),
        announcements = announcements ?? FakeAnnouncementService(),
@@ -50,6 +52,7 @@ class TestServices {
        preferences = preferences ?? InMemoryPreferences(),
        profile = profile ?? FakeProfileService(),
        prayerTimes = prayerTimes ?? FakePrayerTimesApi(),
+       adhanCache = adhanCache ?? InMemoryAdhanCache(),
        links = links ?? FakeLinkService() {
     this.profile.auth = this.auth;
   }
@@ -61,6 +64,7 @@ class TestServices {
   final InMemoryPreferences preferences;
   final FakeProfileService profile;
   final FakePrayerTimesApi prayerTimes;
+  final InMemoryAdhanCache adhanCache;
   final FakeLinkService links;
 
   AppServices get app => AppServices(
@@ -71,6 +75,7 @@ class TestServices {
     preferences: preferences,
     profile: profile,
     prayerTimes: prayerTimes,
+    adhanCache: adhanCache,
     links: links,
   );
 
@@ -359,6 +364,22 @@ class FakePrayerTimesApi implements PrayerTimesApi {
     final failure = error;
     if (failure != null) throw failure;
     return months['$year-$month'] ?? const [];
+  }
+}
+
+class InMemoryAdhanCache implements AdhanCacheService {
+  final Map<String, SavedAdhanMonth> months = {};
+
+  @override
+  Future<SavedAdhanMonth?> loadMonth(int year, int month) async =>
+      months['$year-$month'];
+
+  @override
+  Future<void> saveMonth(int year, int month, List<AdhanTimes> days) async {
+    months['$year-$month'] = SavedAdhanMonth(
+      days: days,
+      savedAt: DateTime.now(),
+    );
   }
 }
 
