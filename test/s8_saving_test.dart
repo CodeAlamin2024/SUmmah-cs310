@@ -42,4 +42,26 @@ void main() {
     expect(find.text('New announcement'), findsNothing);
     expect(find.text('Open'), findsOneWidget);
   });
+
+  testWidgets('S8 Cancel asks before unsaved edits are lost', (tester) async {
+    await tester.pumpWidget(
+      SummahApp(
+        services: services.app,
+        home: launcher(const AnnouncementFormScreen()),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    await fillAnnouncement(tester);
+
+    final cancel = find.text('Cancel');
+    await tester.ensureVisible(cancel);
+    await tester.tap(cancel);
+    await tester.pumpAndSettle();
+    expect(find.text('Discard changes?'), findsOneWidget);
+
+    await tester.tap(find.text('Keep editing'));
+    await tester.pumpAndSettle();
+    expect(find.text(formTitle), findsOneWidget);
+  });
 }

@@ -511,7 +511,7 @@ class _TimetableFormScreenState extends State<TimetableFormScreen> {
                     Expanded(
                       child: SecondaryButton(
                         label: 'Cancel',
-                        onPressed: _saving ? null : () => Navigator.of(context).pop(),
+                        onPressed: _saving ? null : _handleClose,
                       ),
                     ),
                     const Gap(AppSpacing.md),
