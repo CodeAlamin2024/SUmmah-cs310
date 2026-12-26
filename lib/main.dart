@@ -8,6 +8,7 @@ import 'models/jumuah_info.dart';
 import 'models/prayer_schedule.dart';
 import 'providers/announcement_provider.dart';
 import 'providers/auth_provider.dart';
+import 'providers/connection_provider.dart';
 import 'providers/jumuah_provider.dart';
 import 'providers/profile_provider.dart';
 import 'providers/timetable_provider.dart';
@@ -62,10 +63,17 @@ class SummahApp extends StatelessWidget {
           update: (_, auth, profile) => profile!..watchUser(auth.user?.uid),
         ),
         ChangeNotifierProvider(
+          create: (_) =>
+              ConnectionProvider(services.connection, services.preferences),
+        ),
+        ChangeNotifierProxyProvider<ConnectionProvider, TimetableProvider>(
           create: (_) => TimetableProvider(
             services.timetable,
             prayerTimes: services.prayerTimes,
+            adhanCache: services.adhanCache,
           ),
+          update: (_, connection, timetable) =>
+              timetable!..updateConnection(offline: connection.isOffline),
         ),
         ChangeNotifierProvider(
           create: (_) => AnnouncementProvider(

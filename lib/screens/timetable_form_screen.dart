@@ -232,6 +232,7 @@ class _TimetableFormScreenState extends State<TimetableFormScreen> {
   }
 
   Future<void> _handleClose() async {
+    if (_saving) return;
     FocusScope.of(context).unfocus();
 
     if (!_hasChanges) {
@@ -361,7 +362,12 @@ class _TimetableFormScreenState extends State<TimetableFormScreen> {
     try {
       // If the date was changed, the old day is replaced by the new one.
       await provider.saveDay(result, replacing: widget.schedule?.date);
+      if (!mounted) return;
       navigator.pop(true);
+    } on WriteQueuedException catch (error) {
+      if (!mounted) return;
+      navigator.pop();
+      messenger.showSnackBar(SnackBar(content: Text(error.message)));
     } on ServiceException catch (error) {
       if (!mounted) return;
       setState(() => _saving = false);
@@ -509,7 +515,7 @@ class _TimetableFormScreenState extends State<TimetableFormScreen> {
                     Expanded(
                       child: SecondaryButton(
                         label: 'Cancel',
-                        onPressed: _saving ? null : () => Navigator.of(context).pop(),
+                        onPressed: _saving ? null : _handleClose,
                       ),
                     ),
                     const Gap(AppSpacing.md),

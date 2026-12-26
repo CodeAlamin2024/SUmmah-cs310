@@ -4,12 +4,15 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:summah/models/adhan_times.dart';
 import 'package:summah/models/announcement.dart';
+import 'package:summah/models/announcement_draft.dart';
 import 'package:summah/models/app_user.dart';
 import 'package:summah/models/jumuah_info.dart';
 import 'package:summah/models/prayer_schedule.dart';
+import 'package:summah/services/adhan_cache_service.dart';
 import 'package:summah/services/announcement_service.dart';
 import 'package:summah/services/app_services.dart';
 import 'package:summah/services/auth_service.dart';
+import 'package:summah/services/connection_service.dart';
 import 'package:summah/services/masjid_service.dart';
 import 'package:summah/services/link_service.dart';
 import 'package:summah/services/prayer_times_api.dart';
@@ -42,7 +45,9 @@ class TestServices {
     InMemoryPreferences? preferences,
     FakeProfileService? profile,
     FakePrayerTimesApi? prayerTimes,
+    InMemoryAdhanCache? adhanCache,
     FakeLinkService? links,
+    FakeConnectionService? connection,
   }) : auth = auth ?? FakeAuthService(),
        announcements = announcements ?? FakeAnnouncementService(),
        timetable = timetable ?? FakeTimetableService(),
@@ -50,7 +55,9 @@ class TestServices {
        preferences = preferences ?? InMemoryPreferences(),
        profile = profile ?? FakeProfileService(),
        prayerTimes = prayerTimes ?? FakePrayerTimesApi(),
-       links = links ?? FakeLinkService() {
+       adhanCache = adhanCache ?? InMemoryAdhanCache(),
+       links = links ?? FakeLinkService(),
+       connection = connection ?? FakeConnectionService() {
     this.profile.auth = this.auth;
   }
 
@@ -61,7 +68,9 @@ class TestServices {
   final InMemoryPreferences preferences;
   final FakeProfileService profile;
   final FakePrayerTimesApi prayerTimes;
+  final InMemoryAdhanCache adhanCache;
   final FakeLinkService links;
+  final FakeConnectionService connection;
 
   AppServices get app => AppServices(
     auth: auth,
@@ -71,7 +80,9 @@ class TestServices {
     preferences: preferences,
     profile: profile,
     prayerTimes: prayerTimes,
+    adhanCache: adhanCache,
     links: links,
+    connection: connection,
   );
 
   /// Services filled from `assets/seed/sample_data.json` by the real
@@ -220,6 +231,9 @@ class FakeAnnouncementService extends _FakeSource<List<Announcement>>
   final List<Announcement> items = [];
   int _nextId = 1;
 
+  Future<void>? createDelay;
+  bool offline = false;
+
   @override
   List<Announcement> get snapshot =>
       [...items]..sort((a, b) => b.publishedAt.compareTo(a.publishedAt));
@@ -229,9 +243,11 @@ class FakeAnnouncementService extends _FakeSource<List<Announcement>>
 
   @override
   Future<Announcement> create(Announcement announcement) async {
+    await createDelay;
     final saved = announcement.copyWith(id: 'a${_nextId++}');
     items.add(saved);
     emit();
+    if (offline) throw const WriteQueuedException();
     return saved;
   }
 
@@ -313,6 +329,27 @@ class InMemoryPreferences implements PreferencesService {
   @override
   Future<void> saveHiddenAnnouncementIds(List<String> ids) async =>
       hiddenIds = [...ids];
+
+  DateTime? lastUpdated;
+  final Map<String, AnnouncementDraft> drafts = {};
+
+  @override
+  Future<DateTime?> loadLastUpdated() async => lastUpdated;
+
+  @override
+  Future<void> saveLastUpdated(DateTime time) async => lastUpdated = time;
+
+  @override
+  Future<AnnouncementDraft?> loadDraft(String uid) async => drafts[uid];
+
+  @override
+  Future<void> saveDraft(String uid, AnnouncementDraft draft) async {
+    if (draft.isEmpty) {
+      drafts.remove(uid);
+    } else {
+      drafts[uid] = draft;
+    }
+  }
 }
 
 class FakeProfileService implements ProfileService {
@@ -356,6 +393,38 @@ class FakePrayerTimesApi implements PrayerTimesApi {
     final failure = error;
     if (failure != null) throw failure;
     return months['$year-$month'] ?? const [];
+  }
+}
+
+class InMemoryAdhanCache implements AdhanCacheService {
+  final Map<String, SavedAdhanMonth> months = {};
+
+  @override
+  Future<SavedAdhanMonth?> loadMonth(int year, int month) async =>
+      months['$year-$month'];
+
+  @override
+  Future<void> saveMonth(int year, int month, List<AdhanTimes> days) async {
+    months['$year-$month'] = SavedAdhanMonth(
+      days: days,
+      savedAt: DateTime.now(),
+    );
+  }
+}
+
+class FakeConnectionService extends _FakeSource<bool>
+    implements ConnectionService {
+  bool online = true;
+
+  @override
+  bool get snapshot => online;
+
+  @override
+  Stream<bool> watchOnline() => watch();
+
+  void setOnline(bool value) {
+    online = value;
+    emit();
   }
 }
 

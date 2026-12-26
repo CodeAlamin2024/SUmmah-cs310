@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../models/adhan_times.dart';
 import '../models/prayer_schedule.dart';
+import '../services/adhan_cache_service.dart';
 import '../services/prayer_service.dart';
 import '../services/prayer_times_api.dart';
 import '../services/service_exception.dart';
@@ -16,12 +17,13 @@ import 'load_status.dart';
 /// It listens to the data source, so a day saved on S9 appears on S1, S2
 /// and S7 straight away, without a manual refresh.
 class TimetableProvider extends ChangeNotifier {
-  TimetableProvider(this._service, {this._prayerTimes}) {
+  TimetableProvider(this._service, {this._prayerTimes, this._adhanCache}) {
     _listen();
   }
 
   final TimetableService _service;
   final PrayerTimesApi? _prayerTimes;
+  final AdhanCacheService? _adhanCache;
 
   static const Map<Prayer, int> estimatedIqamahDelay = {
     Prayer.fajr: 20,
@@ -38,7 +40,9 @@ class TimetableProvider extends ChangeNotifier {
   final Map<DateTime, AdhanTimes> _adhan = {};
   final Set<String> _requestedMonths = {};
   final Set<String> _failedMonths = {};
+  final Map<String, DateTime> _savedMonths = {};
   String? _adhanError;
+  bool _offline = false;
   bool _disposed = false;
   StreamSubscription<List<DaySchedule>>? _subscription;
 
@@ -53,6 +57,9 @@ class TimetableProvider extends ChangeNotifier {
 
   bool usesApiAdhan(DateTime date) =>
       _adhan.containsKey(PrayerService.dateOnly(date));
+
+  DateTime? adhanSavedAt(DateTime date) =>
+      _savedMonths['${date.year}-${date.month}'];
 
   DaySchedule? dayFor(DateTime date) {
     final key = PrayerService.dateOnly(date);
@@ -107,11 +114,12 @@ class TimetableProvider extends ChangeNotifier {
     int month,
     String key,
   ) async {
+    await _showSavedMonth(year, month, key);
     try {
       final days = await api.fetchMonth(year, month);
-      for (final day in days) {
-        _adhan[PrayerService.dateOnly(day.date)] = day;
-      }
+      _addAdhan(days);
+      _savedMonths.remove(key);
+      await _adhanCache?.saveMonth(year, month, days);
       _failedMonths.remove(key);
       if (_failedMonths.isEmpty) _adhanError = null;
     } on Object catch (error) {
@@ -119,6 +127,31 @@ class TimetableProvider extends ChangeNotifier {
       _adhanError = describeError(error);
     }
     if (!_disposed) notifyListeners();
+  }
+
+  Future<void> _showSavedMonth(int year, int month, String key) async {
+    final saved = await _adhanCache?.loadMonth(year, month);
+    if (saved == null || _disposed) return;
+    _addAdhan(saved.days);
+    _savedMonths[key] = saved.savedAt;
+    notifyListeners();
+  }
+
+  void _addAdhan(List<AdhanTimes> days) {
+    for (final day in days) {
+      _adhan[PrayerService.dateOnly(day.date)] = day;
+    }
+  }
+
+  void updateConnection({required bool offline}) {
+    final isBack = _offline && !offline;
+    _offline = offline;
+    final api = _prayerTimes;
+    if (!isBack || api == null) return;
+    for (final key in _failedMonths.toList()) {
+      final parts = key.split('-');
+      _loadMonth(api, int.parse(parts[0]), int.parse(parts[1]), key);
+    }
   }
 
   void retryAdhan() {

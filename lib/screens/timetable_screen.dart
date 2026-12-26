@@ -75,6 +75,7 @@ class _TimetableScreenState extends State<TimetableScreen> {
             final status =
                 isToday && loaded ? PrayerService.status(timetable.dayFor, now) : null;
             final notes = day?.notes;
+            final savedAt = timetable.adhanSavedAt(selected);
 
             return ResponsiveScrollBody(
               child: Column(
@@ -155,7 +156,11 @@ class _TimetableScreenState extends State<TimetableScreen> {
                     _InfoBanner(
                       icon: Icons.cloud_off_outlined,
                       title: 'Adhan times could not be updated',
-                      subtitle: timetable.adhanError!,
+                      subtitle: savedAt == null
+                          ? timetable.adhanError!
+                          : 'Showing the times saved on '
+                                '${DateFormatter.medium(savedAt)}, '
+                                '${DateFormatter.time(savedAt)}.',
                       action: TextButton(
                         onPressed: timetable.retryAdhan,
                         child: const Text('Try again'),

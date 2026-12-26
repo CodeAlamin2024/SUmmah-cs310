@@ -1,4 +1,9 @@
+import 'dart:convert';
+
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../models/announcement_draft.dart';
+import '../models/model_parsing.dart';
 
 /// User settings kept on the device, restored when the app is reopened.
 abstract class PreferencesService {
@@ -11,6 +16,14 @@ abstract class PreferencesService {
   Future<List<String>> loadHiddenAnnouncementIds();
 
   Future<void> saveHiddenAnnouncementIds(List<String> ids);
+
+  Future<DateTime?> loadLastUpdated();
+
+  Future<void> saveLastUpdated(DateTime time);
+
+  Future<AnnouncementDraft?> loadDraft(String uid);
+
+  Future<void> saveDraft(String uid, AnnouncementDraft draft);
 }
 
 /// [PreferencesService] backed by Shared Preferences.
@@ -25,12 +38,15 @@ class SharedPreferencesService implements PreferencesService {
 
   static const String _filterKey = 'announcement_filter';
   static const String _hiddenKey = 'hidden_announcement_ids';
+  static const String _lastUpdatedKey = 'last_updated';
+
+  static String draftKeyFor(String uid) => 'announcement_draft_$uid';
 
   @override
   Future<String?> loadAnnouncementFilter() async {
     try {
       return await _preferences.getString(_filterKey);
-    } on Exception {
+    } on Object {
       return null;
     }
   }
@@ -43,7 +59,7 @@ class SharedPreferencesService implements PreferencesService {
       } else {
         await _preferences.setString(_filterKey, category);
       }
-    } on Exception {
+    } on Object {
       // Keep the in-memory choice; it will simply not survive a restart.
     }
   }
@@ -52,7 +68,7 @@ class SharedPreferencesService implements PreferencesService {
   Future<List<String>> loadHiddenAnnouncementIds() async {
     try {
       return await _preferences.getStringList(_hiddenKey) ?? const [];
-    } on Exception {
+    } on Object {
       return const [];
     }
   }
@@ -61,8 +77,57 @@ class SharedPreferencesService implements PreferencesService {
   Future<void> saveHiddenAnnouncementIds(List<String> ids) async {
     try {
       await _preferences.setStringList(_hiddenKey, ids);
-    } on Exception {
+    } on Object {
       // As above: not saved, but the app keeps working.
+    }
+  }
+
+  @override
+  Future<DateTime?> loadLastUpdated() async {
+    try {
+      final text = await _preferences.getString(_lastUpdatedKey);
+      return text == null ? null : DateTime.tryParse(text);
+    } on Object {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> saveLastUpdated(DateTime time) async {
+    try {
+      await _preferences.setString(_lastUpdatedKey, time.toIso8601String());
+    } on Object {
+      return;
+    }
+  }
+
+  @override
+  Future<AnnouncementDraft?> loadDraft(String uid) async {
+    try {
+      final text = await _preferences.getString(draftKeyFor(uid));
+      if (text == null) return null;
+      final draft = AnnouncementDraft.fromJson(
+        ModelParsing.map(jsonDecode(text)),
+      );
+      return draft.isEmpty ? null : draft;
+    } on Object {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> saveDraft(String uid, AnnouncementDraft draft) async {
+    try {
+      if (draft.isEmpty) {
+        await _preferences.remove(draftKeyFor(uid));
+      } else {
+        await _preferences.setString(
+          draftKeyFor(uid),
+          jsonEncode(draft.toJson()),
+        );
+      }
+    } on Object {
+      return;
     }
   }
 }

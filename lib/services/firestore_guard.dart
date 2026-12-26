@@ -8,21 +8,18 @@ import 'service_exception.dart';
 class FirestoreGuard {
   FirestoreGuard._();
 
-  /// How long a write may take before the user is told to check their
-  /// connection, instead of the screen waiting forever.
-  static const Duration timeout = Duration(seconds: 15);
+  /// How long a write may take before the user is told that Firestore keeps
+  /// the change and sends it later, instead of the screen waiting forever.
+  static const Duration timeout = Duration(seconds: 8);
 
-  /// Runs a Firestore call and turns its errors into [ServiceException]s.
+  /// Runs a Firestore write and turns its errors into [ServiceException]s.
   static Future<T> run<T>(Future<T> Function() action) async {
     try {
       return await action().timeout(timeout);
     } on FirebaseException catch (error) {
       throw ServiceException(messageFor(error));
     } on TimeoutException {
-      throw const ServiceException(
-        'The server is taking too long to respond. '
-        'Check your internet connection and try again.',
-      );
+      throw const WriteQueuedException();
     }
   }
 

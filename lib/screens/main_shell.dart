@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/announcement.dart';
 import '../providers/announcement_provider.dart';
 import '../utils/app_routes.dart';
+import '../widgets/offline_banner.dart';
 import 'announcements_screen.dart';
 import 'home_screen.dart';
 import 'jumuah_screen.dart';
@@ -61,32 +62,39 @@ class _MainShellState extends State<MainShell> {
 
     return Scaffold(
       body: IndexedStack(index: _index, children: tabs),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: _goToTab,
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'Home',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.schedule_outlined),
-            selectedIcon: Icon(Icons.schedule),
-            label: 'Timetable',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.campaign_outlined),
-            selectedIcon: Icon(Icons.campaign),
-            label: 'Announcements',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.mosque_outlined),
-            selectedIcon: Icon(Icons.mosque),
-            label: "Jumu'ah",
-          ),
-        ],
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [const OfflineBanner(), _navigationBar()],
       ),
+    );
+  }
+
+  Widget _navigationBar() {
+    return NavigationBar(
+      selectedIndex: _index,
+      onDestinationSelected: _goToTab,
+      destinations: const [
+        NavigationDestination(
+          icon: Icon(Icons.home_outlined),
+          selectedIcon: Icon(Icons.home),
+          label: 'Home',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.schedule_outlined),
+          selectedIcon: Icon(Icons.schedule),
+          label: 'Timetable',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.campaign_outlined),
+          selectedIcon: Icon(Icons.campaign),
+          label: 'Announcements',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.mosque_outlined),
+          selectedIcon: Icon(Icons.mosque),
+          label: "Jumu'ah",
+        ),
+      ],
     );
   }
 }

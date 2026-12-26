@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../models/announcement.dart';
+import '../models/announcement_draft.dart';
 import '../services/announcement_service.dart';
 import '../services/preferences_service.dart';
 import '../services/service_exception.dart';
@@ -152,6 +153,12 @@ class AnnouncementProvider extends ChangeNotifier {
 
   void _saveHidden() =>
       _preferences.saveHiddenAnnouncementIds(_hiddenIds.toList());
+
+  Future<AnnouncementDraft?> loadDraft(String uid) =>
+      _preferences.loadDraft(uid);
+
+  Future<void> saveDraft(String uid, AnnouncementDraft draft) =>
+      _preferences.saveDraft(uid, draft);
 
   // --- Create, update, delete (admins) --------------------------------------
 

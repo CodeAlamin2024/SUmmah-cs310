@@ -90,6 +90,8 @@ class FirebaseAuthService implements AuthService {
           'createdAt': FieldValue.serverTimestamp(),
         }),
       );
+    } on WriteQueuedException {
+      return appUser;
     } on ServiceException catch (error) {
       throw ServiceException(
         'Your account was created, but your profile could not be saved. '

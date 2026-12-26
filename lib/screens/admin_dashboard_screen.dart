@@ -7,6 +7,7 @@ import '../models/jumuah_info.dart';
 import '../models/prayer_schedule.dart';
 import '../providers/announcement_provider.dart';
 import '../providers/auth_provider.dart';
+import '../providers/connection_provider.dart';
 import '../providers/jumuah_provider.dart';
 import '../providers/load_status.dart';
 import '../providers/timetable_provider.dart';
@@ -20,6 +21,7 @@ import '../utils/app_text_styles.dart';
 import '../utils/date_format.dart';
 import '../widgets/app_dialog.dart';
 import '../widgets/data_state.dart';
+import '../widgets/offline_banner.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/responsive_scroll_body.dart';
 import 'announcement_form_screen.dart';
@@ -83,6 +85,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   }
 
   Future<void> _addSampleData(AppUser user) async {
+    if (context.read<ConnectionProvider>().isOffline) {
+      _showMessage('Connect to the internet to add the sample data.');
+      return;
+    }
     final confirmed = await AppDialog.show<bool>(
       context,
       title: 'Add sample data?',
@@ -267,6 +273,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     final days = timetable.scheduledDays;
 
     return Scaffold(
+      bottomNavigationBar: const SafeArea(top: false, child: OfflineBanner()),
       appBar: AppBar(
         automaticallyImplyLeading: false,
         title: const Text('Admin dashboard'),
