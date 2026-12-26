@@ -30,7 +30,7 @@ class SharedPreferencesService implements PreferencesService {
   Future<String?> loadAnnouncementFilter() async {
     try {
       return await _preferences.getString(_filterKey);
-    } on Exception {
+    } on Object {
       return null;
     }
   }
@@ -43,7 +43,7 @@ class SharedPreferencesService implements PreferencesService {
       } else {
         await _preferences.setString(_filterKey, category);
       }
-    } on Exception {
+    } on Object {
       // Keep the in-memory choice; it will simply not survive a restart.
     }
   }
@@ -52,7 +52,7 @@ class SharedPreferencesService implements PreferencesService {
   Future<List<String>> loadHiddenAnnouncementIds() async {
     try {
       return await _preferences.getStringList(_hiddenKey) ?? const [];
-    } on Exception {
+    } on Object {
       return const [];
     }
   }
@@ -61,7 +61,7 @@ class SharedPreferencesService implements PreferencesService {
   Future<void> saveHiddenAnnouncementIds(List<String> ids) async {
     try {
       await _preferences.setStringList(_hiddenKey, ids);
-    } on Exception {
+    } on Object {
       // As above: not saved, but the app keeps working.
     }
   }
