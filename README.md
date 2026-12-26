@@ -21,6 +21,11 @@ details (S10) and their own profile (S11). The timetable is illustrative sample
 data and must be verified with the masjid administration before real-world
 use.
 
+**Step 5 – Persistence, testing and final build.** The app keeps its data on
+the device, works without a connection, shows when data may be out of date
+and runs as an Android release build. See
+[Persistence and offline support](#persistence-and-offline-support).
+
 ## Group details
 
 **Group number:** 35
@@ -48,6 +53,7 @@ Omer Faruk Eliuz (32592) was a member until Step 2.2.
 | 2.2 | Omer Faruk Eliuz | S7 Admin dashboard, S8 Announcement form, S9 Timetable form |
 | 3 | Alamin Bawa Idris | Firebase integration, models, services, providers, authentication, CRUD, Shared Preferences |
 | 3 | Mustafa EsadHasozhan | Jumu'ah form (S10): admins edit `masjid/jumuah` through `JumuahProvider`; admin profile (S11): `ProfileService` + `ProfileProvider` reading and saving `users/{uid}`; AlAdhan REST API for adhan times merged in `TimetableProvider`; password reset email on S5; event date, time and location on S8 for Events; Turkish and English khutbah links on S10 and S4; Hidden announcements screen to show hidden announcements again; tests for all |
+| 5 | Mustafa EsadHasozhan | Saved adhan times, offline banner, refresh after reconnecting, announcement drafts, offline publishing fix, form fixes, internet permission, app name and icon; tests for these |
 
 Planning notes from Step 2.1 are in [`docs/step2/`](docs/step2/).
 
@@ -224,10 +230,53 @@ on S2, the dashboard section toggle).
 | S10 Jumu'ah form | Jumu'ah details being edited | creates / updates `masjid/jumuah` (with `updatedBy` user ID and optional khutbah links) |
 | S11 Profile | `users/{uid}` | updates `users/{uid}` and the Firebase Auth display name |
 
+### Persistence and offline support
+
+| Data | Stored with | Without a connection |
+| --- | --- | --- |
+| Announcements, timetable, Jumu'ah, profile | Firestore offline persistence (on by default on Android and iOS) | the last loaded data is shown |
+| Adhan times of this month and the next | Shared Preferences (JSON), `SharedPreferencesAdhanCache` | S2 shows the saved times and when they were saved |
+| Unfinished announcement (S8) | Shared Preferences, one key per user ID | restored when the same admin opens the form again |
+| Filter, hidden announcements, last update time | Shared Preferences | restored |
+
+- **Out-of-date data:** `ConnectionProvider` reads the Firestore snapshot
+  metadata. After 3 seconds without the server a banner shows the time of the
+  last update.
+- **Refresh:** Firestore streams update by themselves when the connection is
+  back, and `TimetableProvider` loads the failed adhan months again.
+- **Offline writes:** Firestore keeps the change and sends it later. After
+  8 seconds the form closes and says so.
+- **Different users:** profiles and drafts are stored per user ID. The other
+  cached data is public and can be read without signing in.
+- **Broken saved data** is ignored and the default is used. Passwords are
+  never stored by the app.
+
 ### Settings saved with Shared Preferences
 
 - `announcement_filter` – the category chip selected on S3 (restored on reopen)
 - `hidden_announcement_ids` – announcements a student hid on S3, S3.1 or S4
+- `last_updated` – when the data was last confirmed by the server
+- `announcement_draft_<uid>` – the unfinished announcement of one admin
+- `adhan_times_<year>-<month>` – saved adhan times
+
+## Release build
+
+```bash
+flutter build apk --release
+```
+
+The APK is created at `build/app/outputs/flutter-apk/app-release.apk` and
+published under [Releases](https://github.com/CodeAlamin2024/SUmmah-cs310/releases).
+It is signed with the default debug key.
+
+## Known limitations
+
+- On the web, Firestore data is not kept after the page is closed.
+- The offline banner can take a few seconds to appear, because Firestore
+  first tries to reconnect.
+- A change made offline that the security rules reject is undone when the
+  connection is back, without a message.
+- Sample data can only be added with a connection.
 
 ## Screens
 
@@ -243,12 +292,14 @@ on S2, the dashboard section toggle).
 | S7 | Admin dashboard | `screens/admin_dashboard_screen.dart` |
 | S8 | Announcement form | `screens/announcement_form_screen.dart` |
 | S9 | Timetable form | `screens/timetable_form_screen.dart` |
+| S10 | Jumu'ah form | `screens/jumuah_form_screen.dart` |
+| S11 | Profile | `screens/profile_screen.dart` |
 
 ## Step 3 requirement checklist
 
 - **Models and JSON parsing:** `lib/models/` with `fromMap` / `toMap`; missing or null fields never crash; screens use model objects only; no placeholder data left in widgets (sample records live in Firestore, loaded from `assets/seed/`)
 - **Data source and CRUD:** announcements are created (S8), read (S1, S3, S3.1, S4, S7), updated (S8) and deleted (S7); timetable days are created, updated, moved and deleted (S7, S9); all changes persist in Firestore
-- **Errors:** Firestore and Auth errors and slow requests (15–20 s timeouts) become readable messages; nothing crashes
+- **Errors:** Firestore and Auth errors and slow requests (8–20 s timeouts) become readable messages; nothing crashes
 - **Shared Preferences:** selected filter and hidden announcements restored on reopen
 - **Authentication:** sign up, sign in and sign out with Firebase Auth; clear messages for wrong password, email in use, weak password, invalid email, too many attempts and no connection; `AdminGate` keeps signed-out users out of S7–S9; sessions survive a restart
 - **State management:** Provider for all shared state; loading, empty and error states on every data screen; SnackBars after saves, deletes, hiding and sign-out
