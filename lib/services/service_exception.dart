@@ -12,6 +12,14 @@ class ServiceException implements Exception {
   String toString() => message;
 }
 
+class WriteQueuedException extends ServiceException {
+  const WriteQueuedException()
+    : super(
+        'No answer from the server yet. Your change is saved on this device '
+        'and will be sent when you are online.',
+      );
+}
+
 /// A readable message for any error that reaches a provider or screen.
 String describeError(Object error) {
   if (error is ServiceException) return error.message;

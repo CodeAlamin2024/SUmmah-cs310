@@ -7,6 +7,7 @@ import '../models/jumuah_info.dart';
 import '../models/prayer_schedule.dart';
 import '../providers/announcement_provider.dart';
 import '../providers/auth_provider.dart';
+import '../providers/connection_provider.dart';
 import '../providers/jumuah_provider.dart';
 import '../providers/load_status.dart';
 import '../providers/timetable_provider.dart';
@@ -84,6 +85,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   }
 
   Future<void> _addSampleData(AppUser user) async {
+    if (context.read<ConnectionProvider>().isOffline) {
+      _showMessage('Connect to the internet to add the sample data.');
+      return;
+    }
     final confirmed = await AppDialog.show<bool>(
       context,
       title: 'Add sample data?',

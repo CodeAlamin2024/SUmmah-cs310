@@ -231,6 +231,7 @@ class FakeAnnouncementService extends _FakeSource<List<Announcement>>
   int _nextId = 1;
 
   Future<void>? createDelay;
+  bool offline = false;
 
   @override
   List<Announcement> get snapshot =>
@@ -245,6 +246,7 @@ class FakeAnnouncementService extends _FakeSource<List<Announcement>>
     final saved = announcement.copyWith(id: 'a${_nextId++}');
     items.add(saved);
     emit();
+    if (offline) throw const WriteQueuedException();
     return saved;
   }
 

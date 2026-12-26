@@ -246,6 +246,10 @@ class _JumuahFormScreenState extends State<JumuahFormScreen> {
       await provider.save(info);
       if (!mounted) return;
       navigator.pop(true);
+    } on WriteQueuedException catch (error) {
+      if (!mounted) return;
+      navigator.pop();
+      messenger.showSnackBar(SnackBar(content: Text(error.message)));
     } on ServiceException catch (error) {
       if (!mounted) return;
       setState(() => _saving = false);
