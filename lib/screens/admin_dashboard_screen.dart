@@ -20,6 +20,7 @@ import '../utils/app_text_styles.dart';
 import '../utils/date_format.dart';
 import '../widgets/app_dialog.dart';
 import '../widgets/data_state.dart';
+import '../widgets/offline_banner.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/responsive_scroll_body.dart';
 import 'announcement_form_screen.dart';
@@ -267,6 +268,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     final days = timetable.scheduledDays;
 
     return Scaffold(
+      bottomNavigationBar: const SafeArea(top: false, child: OfflineBanner()),
       appBar: AppBar(
         automaticallyImplyLeading: false,
         title: const Text('Admin dashboard'),

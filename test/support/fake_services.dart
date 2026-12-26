@@ -11,6 +11,7 @@ import 'package:summah/services/adhan_cache_service.dart';
 import 'package:summah/services/announcement_service.dart';
 import 'package:summah/services/app_services.dart';
 import 'package:summah/services/auth_service.dart';
+import 'package:summah/services/connection_service.dart';
 import 'package:summah/services/masjid_service.dart';
 import 'package:summah/services/link_service.dart';
 import 'package:summah/services/prayer_times_api.dart';
@@ -45,6 +46,7 @@ class TestServices {
     FakePrayerTimesApi? prayerTimes,
     InMemoryAdhanCache? adhanCache,
     FakeLinkService? links,
+    FakeConnectionService? connection,
   }) : auth = auth ?? FakeAuthService(),
        announcements = announcements ?? FakeAnnouncementService(),
        timetable = timetable ?? FakeTimetableService(),
@@ -53,7 +55,8 @@ class TestServices {
        profile = profile ?? FakeProfileService(),
        prayerTimes = prayerTimes ?? FakePrayerTimesApi(),
        adhanCache = adhanCache ?? InMemoryAdhanCache(),
-       links = links ?? FakeLinkService() {
+       links = links ?? FakeLinkService(),
+       connection = connection ?? FakeConnectionService() {
     this.profile.auth = this.auth;
   }
 
@@ -66,6 +69,7 @@ class TestServices {
   final FakePrayerTimesApi prayerTimes;
   final InMemoryAdhanCache adhanCache;
   final FakeLinkService links;
+  final FakeConnectionService connection;
 
   AppServices get app => AppServices(
     auth: auth,
@@ -77,6 +81,7 @@ class TestServices {
     prayerTimes: prayerTimes,
     adhanCache: adhanCache,
     links: links,
+    connection: connection,
   );
 
   /// Services filled from `assets/seed/sample_data.json` by the real
@@ -321,6 +326,14 @@ class InMemoryPreferences implements PreferencesService {
   @override
   Future<void> saveHiddenAnnouncementIds(List<String> ids) async =>
       hiddenIds = [...ids];
+
+  DateTime? lastUpdated;
+
+  @override
+  Future<DateTime?> loadLastUpdated() async => lastUpdated;
+
+  @override
+  Future<void> saveLastUpdated(DateTime time) async => lastUpdated = time;
 }
 
 class FakeProfileService implements ProfileService {
@@ -380,6 +393,22 @@ class InMemoryAdhanCache implements AdhanCacheService {
       days: days,
       savedAt: DateTime.now(),
     );
+  }
+}
+
+class FakeConnectionService extends _FakeSource<bool>
+    implements ConnectionService {
+  bool online = true;
+
+  @override
+  bool get snapshot => online;
+
+  @override
+  Stream<bool> watchOnline() => watch();
+
+  void setOnline(bool value) {
+    online = value;
+    emit();
   }
 }
 

@@ -1,6 +1,7 @@
 import 'adhan_cache_service.dart';
 import 'announcement_service.dart';
 import 'auth_service.dart';
+import 'connection_service.dart';
 import 'masjid_service.dart';
 import 'link_service.dart';
 import 'prayer_times_api.dart';
@@ -25,6 +26,7 @@ class AppServices {
     required this.prayerTimes,
     required this.adhanCache,
     required this.links,
+    required this.connection,
   });
 
   /// The real services: Firebase Authentication, Cloud Firestore and
@@ -40,6 +42,7 @@ class AppServices {
       prayerTimes: AladhanPrayerTimesApi(),
       adhanCache: SharedPreferencesAdhanCache(),
       links: UrlLauncherLinkService(),
+      connection: FirestoreConnectionService(),
     );
   }
 
@@ -52,6 +55,7 @@ class AppServices {
   final PrayerTimesApi prayerTimes;
   final AdhanCacheService adhanCache;
   final LinkService links;
+  final ConnectionService connection;
 
   /// Loads the sample records through the services above.
   SeedService get seed => SeedService(

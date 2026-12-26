@@ -11,6 +11,10 @@ abstract class PreferencesService {
   Future<List<String>> loadHiddenAnnouncementIds();
 
   Future<void> saveHiddenAnnouncementIds(List<String> ids);
+
+  Future<DateTime?> loadLastUpdated();
+
+  Future<void> saveLastUpdated(DateTime time);
 }
 
 /// [PreferencesService] backed by Shared Preferences.
@@ -25,6 +29,7 @@ class SharedPreferencesService implements PreferencesService {
 
   static const String _filterKey = 'announcement_filter';
   static const String _hiddenKey = 'hidden_announcement_ids';
+  static const String _lastUpdatedKey = 'last_updated';
 
   @override
   Future<String?> loadAnnouncementFilter() async {
@@ -63,6 +68,25 @@ class SharedPreferencesService implements PreferencesService {
       await _preferences.setStringList(_hiddenKey, ids);
     } on Object {
       // As above: not saved, but the app keeps working.
+    }
+  }
+
+  @override
+  Future<DateTime?> loadLastUpdated() async {
+    try {
+      final text = await _preferences.getString(_lastUpdatedKey);
+      return text == null ? null : DateTime.tryParse(text);
+    } on Object {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> saveLastUpdated(DateTime time) async {
+    try {
+      await _preferences.setString(_lastUpdatedKey, time.toIso8601String());
+    } on Object {
+      return;
     }
   }
 }
