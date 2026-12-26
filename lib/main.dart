@@ -66,12 +66,14 @@ class SummahApp extends StatelessWidget {
           create: (_) =>
               ConnectionProvider(services.connection, services.preferences),
         ),
-        ChangeNotifierProvider(
+        ChangeNotifierProxyProvider<ConnectionProvider, TimetableProvider>(
           create: (_) => TimetableProvider(
             services.timetable,
             prayerTimes: services.prayerTimes,
             adhanCache: services.adhanCache,
           ),
+          update: (_, connection, timetable) =>
+              timetable!..updateConnection(offline: connection.isOffline),
         ),
         ChangeNotifierProvider(
           create: (_) => AnnouncementProvider(

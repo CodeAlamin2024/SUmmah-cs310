@@ -42,6 +42,7 @@ class TimetableProvider extends ChangeNotifier {
   final Set<String> _failedMonths = {};
   final Map<String, DateTime> _savedMonths = {};
   String? _adhanError;
+  bool _offline = false;
   bool _disposed = false;
   StreamSubscription<List<DaySchedule>>? _subscription;
 
@@ -139,6 +140,17 @@ class TimetableProvider extends ChangeNotifier {
   void _addAdhan(List<AdhanTimes> days) {
     for (final day in days) {
       _adhan[PrayerService.dateOnly(day.date)] = day;
+    }
+  }
+
+  void updateConnection({required bool offline}) {
+    final isBack = _offline && !offline;
+    _offline = offline;
+    final api = _prayerTimes;
+    if (!isBack || api == null) return;
+    for (final key in _failedMonths.toList()) {
+      final parts = key.split('-');
+      _loadMonth(api, int.parse(parts[0]), int.parse(parts[1]), key);
     }
   }
 

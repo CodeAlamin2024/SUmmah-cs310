@@ -109,6 +109,30 @@ void main() {
     offline.dispose();
   });
 
+  test('failed months load again when the connection is back', () async {
+    final date = DateTime.utc(2026, 12, 28);
+    final api = FakePrayerTimesApi()
+      ..addDay(_day(date))
+      ..error = const ServiceException('No connection.');
+    final provider = TimetableProvider(
+      FakeTimetableService(),
+      prayerTimes: api,
+    );
+    provider.updateConnection(offline: true);
+    provider.dayFor(date);
+    await _settle();
+    expect(provider.dayFor(date), isNull);
+
+    api.error = null;
+    provider.updateConnection(offline: false);
+    await _settle();
+
+    expect(provider.adhanError, isNull);
+    expect(provider.dayFor(date)!.prayers, hasLength(5));
+    expect(api.requests, ['2026-12', '2026-12']);
+    provider.dispose();
+  });
+
   testWidgets('S2 says when the shown adhan times were saved', (tester) async {
     final today = PrayerService.todayInTurkey();
     final services = TestServices();
