@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../models/announcement.dart';
+import '../providers/connection_provider.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
@@ -207,11 +209,14 @@ class AnnouncementImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isOffline = context.watch<ConnectionProvider>().isOffline;
+
     return SizedBox(
       height: height,
       width: double.infinity,
       child: Image.network(
         url,
+        key: ValueKey(isOffline),
         fit: BoxFit.cover,
         semanticLabel: 'Announcement image',
         frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
